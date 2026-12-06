@@ -113,7 +113,7 @@
 
     <article class="privacy-card">
       <h1>Privacy Policy</h1>
-      <p class="privacy-updated">Last updated: October 4, 2026</p>
+      <p class="privacy-updated">Last updated: December 6, 2026</p>
 
       <p>Homeboard is a household command center: a wall-mounted display for your calendar, to-dos, meals, and countdowns, managed from your phone. This page explains what information Homeboard handles and what we do with it. The short version: we only use your information to run Homeboard for your household, and we never sell it.</p>
 
@@ -124,6 +124,9 @@
         <li><strong>Google Calendar access (optional).</strong> If you choose to connect a Google account, we receive your Google account email address and read-only access to the calendars you allow. See the section below.</li>
         <li><strong>Basic usage data.</strong> Homeboard uses Google Analytics to measure how the site and app are used. Like most websites, some of the code libraries Homeboard loads come from a public content delivery network (jsDelivr), which can see your IP address when your browser requests them. Homeboard's fonts are hosted by Homeboard itself, not loaded from Google Fonts.</li>
       </ul>
+
+      <h2>Emails we send</h2>
+      <p>We send a one-time welcome email to the address on your account when you create a household or when someone adds you to theirs. If you were added to a household, the email names the household and the other people in it. We don&rsquo;t send marketing emails.</p>
 
       <h2>How we use Google Calendar data</h2>
       <p>When you connect Google Calendar, Homeboard asks for read-only access. We use it for one purpose: showing your calendar events on your Homeboard display and in the countdown picker in your admin view.</p>
@@ -142,6 +145,7 @@
       <p>We use a small number of service providers to run Homeboard. They process data only on our behalf:</p>
       <ul>
         <li><strong>Supabase</strong> for sign-in and for storing your household data.</li>
+        <li><strong>Resend</strong> for sending emails, such as the welcome email when you create a household or are added to one. Resend receives your email address, your display name, your household&rsquo;s name, and the first names of the other people in your household, only so it can deliver that email.</li>
         <li><strong>Netlify</strong> for hosting the Homeboard website and app.</li>
         <li><strong>Google</strong> for Google Calendar and Google Analytics.</li>
         <li><strong>Iconify</strong> for meal type icons. Icons are loaded from Iconify's public icon service, which can see your IP address, and if you search for an icon, your search words are sent to Iconify.</li>

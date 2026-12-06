@@ -176,6 +176,7 @@ Netlify build env vars (injected into `js/shared.js`/`signup.html` via `sed`):
 Supabase Edge Function secrets (set in the Supabase dashboard, not Netlify — never in the repo or client bundle):
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` — Google OAuth client for the Calendar-connect flow
 - `OAUTH_STATE_SECRET` — signs the OAuth `state` param (see `google-calendar-connect`/`google-calendar-callback`); an app-invented secret, not something Google issues
+- `RESEND_API_KEY`, `HOUSEHOLD_EMAIL_WEBHOOK_SECRET` (+ optional `EMAIL_FROM`, `APP_URL`) — for `send-household-email`. The same webhook secret and the function URL are stored in Supabase Vault as `household_email_webhook_secret` / `household_email_function_url`; the `users_household_email` trigger on `public.users` INSERT reads them and calls the function via `pg_net`. It emails the household creator (only person in the household) or a newly added member. Templates live in `supabase/functions/send-household-email/templates.ts` (inline hex mirrors `css/tokens.css`, since email clients can't read CSS vars)
 
 ## Local Dev
 Use `netlify dev` — injects env vars correctly.
@@ -198,7 +199,7 @@ The public privacy policy lives at `privacy.html` (served at `/privacy`, linked 
 
 Changes that REQUIRE a policy review/update:
 - Collecting, storing, or logging any new kind of personal data (new columns/tables holding names, emails, locations, photos, device IDs, IP addresses, or free-text users type in)
-- Adding or changing any third-party service, SDK, script, font, CDN, analytics/tracking tool, or API that receives user data or the visitor's IP (current list in the policy: Supabase, Netlify, Google Calendar + Google Analytics, jsDelivr CDN, Unsplash, Iconify; fonts are self-hosted, not a third party)
+- Adding or changing any third-party service, SDK, script, font, CDN, analytics/tracking tool, or API that receives user data or the visitor's IP (current list in the policy: Supabase, Netlify, Resend (welcome emails), Google Calendar + Google Analytics, jsDelivr CDN, Unsplash, Iconify; fonts are self-hosted, not a third party)
 - Sending user data to a new place, or using existing data for a new purpose (especially advertising, profiling, AI/LLM processing, or sharing/selling)
 - Any change to Google OAuth scopes, or to what we do with Google data
 - Changing how long data is kept or how users can delete it or disconnect

@@ -125,6 +125,20 @@ Which source is "active" in the Settings UI is inferred from existing data (a `g
 
 A paired display only gets a `device_token` (and therefore only sees a private calendar) if it was paired after this feature shipped; displays paired earlier need to be re-paired once (see "Forcing a re-pair on a kiosk-locked tablet" above if the tablet can't reach its own pairing screen on its own).
 
+### Welcome emails (Resend)
+
+When a row is inserted into `public.users`, the `users_household_email` trigger calls the `send-household-email` Edge Function through `pg_net`. If the person is the only one in their household they get a "Your household is ready" email; otherwise they get "You've been added to <household>". Emails send from `mail.chrisaug.com` via Resend.
+
+Setup (one time):
+1. Deploy `send-household-email` (`verify_jwt = false`, like every function here) and run the `20261206120000_household_welcome_emails` migration.
+2. Set Edge Function secrets: `RESEND_API_KEY`, `HOUSEHOLD_EMAIL_WEBHOOK_SECRET` (any long random string). Optional: `EMAIL_FROM`, `APP_URL`.
+3. In the SQL editor, store the function URL and the same secret in Vault:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/send-household-email', 'household_email_function_url');
+   select vault.create_secret('<same random string>', 'household_email_webhook_secret');
+   ```
+Until both Vault secrets exist the trigger does nothing, and an email failure never blocks signup.
+
 ## Main Features
 
 ### Display
