@@ -9,8 +9,9 @@
 //   * household_created: the user is the only person in their household
 //     (the creator, right after create-household-on-signup).
 //   * member_added: the household already had other people in it. If the
-//     person has never signed in (an invite from invite-household-member),
+//     person has no password yet (an invite from invite-household-member),
 //     the email carries a one-time set-password link to /join.
+// The trigger passes { kind } decided at insert time.
 //
 // { resend: true } (from invite-household-member) skips Resend's idempotency
 // dedupe so an admin can re-send an invite whose link expired.
@@ -70,10 +71,12 @@ Deno.serve(async (request) => {
 
   let userId: unknown;
   let isResend = false;
+  let requestedKind: unknown;
   try {
     const body = await request.json();
     userId = body?.user_id;
     isResend = body?.resend === true;
+    requestedKind = body?.kind;
   } catch (_error) {
     return jsonResponse(400, { error: "Invalid request body" });
   }
@@ -87,7 +90,7 @@ Deno.serve(async (request) => {
 
   const { data: userRow, error: userError } = await supabase
     .from("users")
-    .select("id, household_id, display_name, role")
+    .select("id, household_id, display_name, role, member_id")
     .eq("id", userId)
     .maybeSingle();
 
@@ -103,29 +106,59 @@ Deno.serve(async (request) => {
     return jsonResponse(404, { error: "email_not_found" });
   }
 
-  const [{ data: household }, { data: housemates }] = await Promise.all([
+  // Housemate names come from the household's people list, so people without
+  // a login of their own (kids, say) are named too.
+  const [householdResult, housematesResult, passwordResult] = await Promise.all([
     supabase.from("households").select("name").eq("id", userRow.household_id).maybeSingle(),
     supabase
-      .from("users")
+      .from("household_members")
       .select("id, display_name")
       .eq("household_id", userRow.household_id)
-      .neq("id", userId),
+      .eq("is_active", true),
+    supabase.rpc("auth_user_has_password", { p_user_id: userId }),
   ]);
 
+  if (householdResult.error || housematesResult.error || passwordResult.error) {
+    // Don't guess: a wrong guess could send an invitee the creator email
+    // without their set-password link.
+    console.error("send-household-email: lookup failed", {
+      userId,
+      householdError: householdResult.error,
+      housematesError: housematesResult.error,
+      passwordError: passwordResult.error,
+    });
+    return jsonResponse(500, { error: "lookup_failed" });
+  }
+
+  const household = householdResult.data;
   const appUrl = (Deno.env.get("APP_URL") || DEFAULT_APP_URL).replace(/\/+$/, "");
-  const otherNames = (housemates ?? [])
+  const otherNames = (housematesResult.data ?? [])
+    .filter((row) => row.id !== userRow.member_id)
     .map((row) => (row.display_name ?? "").trim())
     .filter(Boolean);
 
-  const kind = (housemates ?? []).length === 0 ? "household_created" : "member_added";
+  // The trigger records which email this is at insert time. Fall back to the
+  // current household only for callers that don't say.
+  let kind: "household_created" | "member_added";
+  if (requestedKind === "household_created" || requestedKind === "member_added") {
+    kind = requestedKind;
+  } else {
+    const { count, error: countError } = await supabase
+      .from("users")
+      .select("id", { count: "exact", head: true })
+      .eq("household_id", userRow.household_id)
+      .neq("id", userId);
+    if (countError) {
+      console.error("send-household-email: could not count household users", { userId, countError });
+      return jsonResponse(500, { error: "lookup_failed" });
+    }
+    kind = (count ?? 0) === 0 ? "household_created" : "member_added";
+  }
 
   // Invitees have no password yet: give them a one-time link that signs them
-  // in on /join, where they choose one. Supabase's recovery link does exactly
-  // that, and works whether or not the account already had a password.
+  // in on /join, where they choose one.
   let setPasswordUrl = "";
-  // A resend always gets a fresh link: opening an earlier link counts as a
-  // sign-in even if the person left before choosing a password.
-  if (kind === "member_added" && (!authData.user.last_sign_in_at || isResend)) {
+  if (kind === "member_added" && passwordResult.data !== true) {
     const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
       type: "recovery",
       email,
@@ -157,7 +190,11 @@ Deno.serve(async (request) => {
       "Content-Type": "application/json",
       // Resend dedupes the same key for 24h, so a repeated trigger call for
       // the same user and email type never sends twice.
-      "Idempotency-Key": isResend ? `${kind}-${userId}-${Date.now()}` : `${kind}-${userId}`,
+      // A resend is keyed to the minute, so a retried request (or a double
+      // tap) sends one email, while a later resend still goes out.
+      "Idempotency-Key": isResend
+        ? `${kind}-${userId}-resend-${Math.floor(Date.now() / 60000)}`
+        : `${kind}-${userId}`,
     },
     body: JSON.stringify({
       from: Deno.env.get("EMAIL_FROM") || DEFAULT_FROM,

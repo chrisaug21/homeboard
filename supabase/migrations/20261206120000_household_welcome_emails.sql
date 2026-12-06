@@ -28,6 +28,7 @@ as $$
 declare
   v_url text;
   v_secret text;
+  v_kind text;
 begin
   select decrypted_secret into v_url
     from vault.decrypted_secrets where name = 'household_email_function_url' limit 1;
@@ -38,13 +39,23 @@ begin
     return new;
   end if;
 
+  -- Decide which email this is now, not when the request is processed, so a
+  -- second person joining in the meantime can't flip the creator's email.
+  v_kind := case
+    when exists (
+      select 1 from public.users
+      where household_id = new.household_id and id <> new.id
+    ) then 'member_added'
+    else 'household_created'
+  end;
+
   perform net.http_post(
     url := v_url,
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'x-webhook-secret', v_secret
     ),
-    body := jsonb_build_object('user_id', new.id)
+    body := jsonb_build_object('user_id', new.id, 'kind', v_kind)
   );
 
   return new;

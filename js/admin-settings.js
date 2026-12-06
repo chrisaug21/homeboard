@@ -1182,19 +1182,21 @@
 
     const MEMBER_INVITE_ERRORS = {
       invalid_email: "Please enter a valid email address.",
-      email_in_household: "That email already belongs to a Homeboard household.",
-      member_has_login: "This person already has a login."
+      email_unavailable: "We couldn't invite that email. Try a different address.",
+      email_not_configured: "Invites aren't available right now. Please try again later.",
+      member_has_login: "This person already has a login.",
+      already_joined: "They've already set a password. They can sign in, or use Forgot password."
     };
 
     async function callInviteHouseholdMember(body) {
       const client = getSupabaseClient();
       if (!client) return { error: friendlySaveMessage() };
 
-      const { data: sessionData } = await client.auth.getSession();
-      const accessToken = sessionData?.session?.access_token;
-      if (!accessToken) return { error: friendlySaveMessage() };
-
       try {
+        const { data: sessionData } = await client.auth.getSession();
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) return { error: friendlySaveMessage() };
+
         const response = await fetch(`${SUPABASE_URL}/functions/v1/invite-household-member`, {
           method: "POST",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
@@ -1227,7 +1229,8 @@
       `);
 
       document.getElementById("member-invite-cancel")?.addEventListener("click", closeAdminModal);
-      document.getElementById("member-invite-form")?.addEventListener("submit", async (event) => {
+      const inviteForm = document.getElementById("member-invite-form");
+      inviteForm?.addEventListener("submit", async (event) => {
         event.preventDefault();
         if (memberInvitePending) return;
         const emailInput = document.getElementById("member-invite-email");
@@ -1253,8 +1256,12 @@
           sendBtn.textContent = "Sending\u2026";
         }
 
-        const result = await callInviteHouseholdMember({ action: "invite", member_id: member.id, email });
-        memberInvitePending = false;
+        let result;
+        try {
+          result = await callInviteHouseholdMember({ action: "invite", member_id: member.id, email });
+        } finally {
+          memberInvitePending = false;
+        }
 
         if (result.error) {
           showInviteError(result.error);
@@ -1265,9 +1272,16 @@
           return;
         }
 
-        member.has_linked_login = true;
-        member.invite_pending = true;
-        closeAdminModal();
+        // The list may have been rebuilt while the request ran (e.g. a member
+        // was added), so update the current object for this member.
+        const currentMember = getAdminHouseholdMembers().find((m) => m.id === member.id);
+        if (currentMember) {
+          currentMember.has_linked_login = true;
+          currentMember.invite_pending = true;
+        }
+        // Only close the modal if it's still this invite form, not one the
+        // admin opened after cancelling.
+        if (inviteForm?.isConnected) closeAdminModal();
         renderSettingsMembersList(getAdminHouseholdMembers());
         showToast(`Invite sent to ${member.display_name}.`);
       });
@@ -1277,9 +1291,18 @@
       if (memberInvitePending) return;
       memberInvitePending = true;
       renderSettingsMembersList(getAdminHouseholdMembers());
-      const result = await callInviteHouseholdMember({ action: "resend", member_id: member.id });
-      memberInvitePending = false;
-      renderSettingsMembersList(getAdminHouseholdMembers());
+      let result;
+      try {
+        result = await callInviteHouseholdMember({ action: "resend", member_id: member.id });
+      } finally {
+        memberInvitePending = false;
+        renderSettingsMembersList(getAdminHouseholdMembers());
+      }
+      if (result.error === MEMBER_INVITE_ERRORS.already_joined) {
+        const currentMember = getAdminHouseholdMembers().find((m) => m.id === member.id);
+        if (currentMember) currentMember.invite_pending = false;
+        renderSettingsMembersList(getAdminHouseholdMembers());
+      }
       showToast(result.error || `Invite resent to ${member.display_name}.`);
     }
 

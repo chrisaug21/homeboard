@@ -7,8 +7,8 @@
 //   users_household_email trigger, which sends the "You've been added" email
 //   with a set-password link to /join.
 // POST { action: "resend", member_id }
-//   Re-sends that email, with a fresh set-password link, for a linked member.
-//   The Settings UI only offers it while the invite is pending.
+//   Re-sends that email, with a fresh set-password link, for a linked member
+//   who hasn't chosen a password yet.
 //
 // Invitees join as role "admin": every other admin-facing edge function
 // (calendar, pairing, displays) requires it, so a lesser role would leave them
@@ -95,6 +95,14 @@ async function handleInvite(
   const member = await loadMember(supabase, householdId, memberId);
   if (!member) return jsonResponse(404, { error: "member_not_found" });
 
+  // Refuse before creating anything if the welcome email can't be sent, so
+  // the admin is never told an invite went out when it didn't.
+  const { data: emailReady } = await supabase.rpc("household_email_configured");
+  if (emailReady !== true || !Deno.env.get("RESEND_API_KEY")) {
+    console.error("invite-household-member: email delivery is not configured");
+    return jsonResponse(503, { error: "email_not_configured" });
+  }
+
   const { data: existingLink } = await supabase
     .from("users")
     .select("id")
@@ -121,7 +129,9 @@ async function handleInvite(
       .eq("id", authUserId)
       .maybeSingle();
     if (existingUserRow?.household_id) {
-      return jsonResponse(409, { error: "email_in_household" });
+      // Same answer as any other unusable address, so an admin can't use
+      // invites to learn which emails belong to some household.
+      return jsonResponse(409, { error: "email_unavailable" });
     }
   } else {
     // No password yet: the invitee sets one from the email's /join link.
@@ -137,14 +147,19 @@ async function handleInvite(
     createdAuthUser = true;
   }
 
-  const { error: insertError } = await supabase.from("users").insert({
-    id: authUserId,
-    household_id: householdId,
-    display_name: member.display_name,
-    role: "admin",
-    member_id: memberId,
-    preferences: { onboarding_complete: true },
-  });
+  // Re-check right before linking: the member may have been removed while
+  // the login was being created.
+  const stillActive = await loadMember(supabase, householdId, memberId);
+  const { error: insertError } = !stillActive
+    ? { error: { message: "member no longer active" } }
+    : await supabase.from("users").insert({
+      id: authUserId,
+      household_id: householdId,
+      display_name: member.display_name,
+      role: "admin",
+      member_id: memberId,
+      preferences: { onboarding_complete: true },
+    });
 
   if (insertError) {
     console.error("invite-household-member: users insert failed", { householdId, memberId, insertError });
@@ -175,6 +190,17 @@ async function handleResend(
     .eq("household_id", householdId)
     .maybeSingle();
   if (!link?.id) return jsonResponse(404, { error: "not_invited" });
+
+  // Only while the invite is pending: never send a set-password link to
+  // someone who already chose a password.
+  const { data: hasPassword, error: passwordError } = await supabase.rpc("auth_user_has_password", {
+    p_user_id: link.id,
+  });
+  if (passwordError) {
+    console.error("invite-household-member: password check failed", { householdId, passwordError });
+    return jsonResponse(500, { error: "resend_failed" });
+  }
+  if (hasPassword === true) return jsonResponse(409, { error: "already_joined" });
 
   const secret = Deno.env.get("HOUSEHOLD_EMAIL_WEBHOOK_SECRET") ?? "";
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";

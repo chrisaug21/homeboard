@@ -141,12 +141,12 @@ Until both Vault secrets exist the trigger does nothing, and an email failure ne
 
 ### Inviting household members
 
-Settings → Household lists each person. Anyone without a login has an **Invite** button. It asks for their email, and the `invite-household-member` Edge Function creates their login (or reuses an existing one that isn't in a household yet) and links it to that person as an admin. The welcome email then carries a one-time link to `/join` (`join.html`), where they choose a password and land in Admin Mode. While they haven't signed in, the row shows **Invite sent** with a **Resend** button.
+Settings → Household lists each person. Anyone without a login has an **Invite** button. It asks for their email, and the `invite-household-member` Edge Function creates their login (or reuses an existing one that isn't in a household yet) and links it to that person as an admin. The welcome email then carries a one-time link to `/join` (`join.html`), where they choose a password and land in Admin Mode. While they haven't chosen a password, the row shows **Invite sent** with a **Resend** button.
 
 Setup (one time, after the welcome-email setup above):
 1. Deploy `invite-household-member` and run the `20261206130000_household_member_invites` migration.
 2. Supabase → Authentication → URL Configuration: add `https://homeboard.chrisaug.com/join` (and `http://localhost:8888/join` for local dev) to **Redirect URLs**.
-3. Leave Authentication → Sign In / Providers → Email → Email OTP Expiration at the default 1 hour. It also controls password-reset links, and an expired invite is one tap to resend.
+3. Authentication → Sign In / Providers → Email → **Email OTP Expiration**: `14400` (4 hours). The same setting controls password-reset links, so it stays short. An expired invite is one tap to resend.
 
 ### Forgot password
 
