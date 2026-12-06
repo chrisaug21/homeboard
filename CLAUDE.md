@@ -12,6 +12,8 @@ Household command center PWA. Runs on a wall-mounted Android tablet in landscape
 ## File Structure
 ```text
 index.html          — single HTML file, both display + admin shells
+signup.html         — invite-code household signup at /signup
+join.html           — sets a password: invited members at /join (welcome email link) and "Forgot password?" resets at /reset (Netlify rewrite to join.html; `IS_RESET` swaps the wording)
 privacy.html        — standalone public privacy policy at /privacy (linked from the marketing footer; update it if data handling changes)
 css/
   display.css       — display mode styles only
@@ -43,7 +45,8 @@ netlify.toml        — build config, env var injection via sed
 
 ## Supabase Tables
 - `households` — `assistant_name`, `color_scheme`, `google_cal_id`, `google_cal_key`, `display_settings` (JSONB), `total_invited_guests`, admin PIN. The anon role (wall display) has column-level SELECT only on the display-facing columns — never `admin_pin` or `google_cal_key` — so display code must select explicit columns, never `*`; `google_cal_key` is unused by the app (the legacy public-calendar path uses the `GOOGLE_CAL_KEY` env var)
-- `users` — linked to `auth.users`, household membership, role (admin/member)
+- Admin sign-in has "Forgot password?" (`handleAdminForgotPassword` in `js/admin-core.js`): it calls Supabase `resetPasswordForEmail` with `redirectTo` `/reset` and always shows the same neutral notice so it can't be used to check which emails have accounts. Supabase sends that email itself, through custom SMTP (Resend), with the branded template in `supabase/email-templates/reset-password.html` pasted into the dashboard
+- `users` — linked to `auth.users`, household membership, role (admin/member). Additional people join a household through Settings > Household > Invite (on a `household_members` row with no login): the `invite-household-member` edge function (admin only) creates the auth user if needed and inserts the `users` row as role `admin` (other admin edge functions require it), which fires the welcome email with a one-time set-password link to `/join` (`join.html`). `get_household_members_with_login_status()` returns `has_linked_login` and `invite_pending` (linked login with no password yet); `find_auth_user_id_by_email()` is service-role only
 - `todos` — soft delete via `archived_at`, never hard delete
 - `meal_plan` — `user_id` nullable: null = shared/household, uuid = personal; `meal_slot` is `breakfast`/`lunch`/`dinner`, gated for display by `display_settings.meal_slots`
 - `meal_plan_notes` — one note per household per week, keyed by `household_id` + `week_start`
@@ -167,7 +170,7 @@ Aubergine / marigold / sage, Rubik + Manrope, flat fills (no gradients), two the
 - User-facing version labels should always render as lowercase `v${VERSION}` and must not be uppercased by CSS
 
 ## Env Vars (never hardcode)
-Netlify build env vars (injected into `js/shared.js`/`signup.html` via `sed`):
+Netlify build env vars (injected into `js/shared.js`/`signup.html`/`join.html` via `sed`):
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
 - `GOOGLE_CAL_KEY`
@@ -176,6 +179,7 @@ Netlify build env vars (injected into `js/shared.js`/`signup.html` via `sed`):
 Supabase Edge Function secrets (set in the Supabase dashboard, not Netlify — never in the repo or client bundle):
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` — Google OAuth client for the Calendar-connect flow
 - `OAUTH_STATE_SECRET` — signs the OAuth `state` param (see `google-calendar-connect`/`google-calendar-callback`); an app-invented secret, not something Google issues
+- `RESEND_API_KEY`, `HOUSEHOLD_EMAIL_WEBHOOK_SECRET` (+ optional `EMAIL_FROM`, `APP_URL`) — for `send-household-email`. The same webhook secret and the function URL are stored in Supabase Vault as `household_email_webhook_secret` / `household_email_function_url`; the `users_household_email` trigger on `public.users` INSERT reads them and calls the function via `pg_net`. It emails the household creator (only person in the household) or a newly added member; the trigger passes `kind` decided at insert time; a member with no password yet (`auth_user_has_password()`) gets a Supabase recovery link (redirect `/join`) to set a password; `{ resend: true }` from `invite-household-member` uses a per-minute idempotency key. Invites are refused up front if `household_email_configured()` is false. Housemate names come from active `household_members`. Templates live in `supabase/functions/send-household-email/templates.ts` (inline hex mirrors `css/tokens.css`, since email clients can't read CSS vars)
 
 ## Local Dev
 Use `netlify dev` — injects env vars correctly.
@@ -198,7 +202,7 @@ The public privacy policy lives at `privacy.html` (served at `/privacy`, linked 
 
 Changes that REQUIRE a policy review/update:
 - Collecting, storing, or logging any new kind of personal data (new columns/tables holding names, emails, locations, photos, device IDs, IP addresses, or free-text users type in)
-- Adding or changing any third-party service, SDK, script, font, CDN, analytics/tracking tool, or API that receives user data or the visitor's IP (current list in the policy: Supabase, Netlify, Google Calendar + Google Analytics, jsDelivr CDN, Unsplash, Iconify; fonts are self-hosted, not a third party)
+- Adding or changing any third-party service, SDK, script, font, CDN, analytics/tracking tool, or API that receives user data or the visitor's IP (current list in the policy: Supabase, Netlify, Resend (welcome emails), Google Calendar + Google Analytics, jsDelivr CDN, Unsplash, Iconify; fonts are self-hosted, not a third party)
 - Sending user data to a new place, or using existing data for a new purpose (especially advertising, profiling, AI/LLM processing, or sharing/selling)
 - Any change to Google OAuth scopes, or to what we do with Google data
 - Changing how long data is kept or how users can delete it or disconnect

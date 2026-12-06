@@ -36,7 +36,7 @@
       return sb || initSupabaseClient();
     }
 
-    const VERSION = "2.5.54";
+    const VERSION = "2.5.58";
     const rotationIntervalMs = 30000;
     const marketingApp = document.getElementById("marketing-app");
     const displayApp = document.getElementById("display-app");
@@ -347,7 +347,8 @@
           display_name: String(member?.display_name || member?.name || "").trim(),
           color: String(member?.color || "").trim(),
           is_active: member?.is_active !== false,
-          has_linked_login: member?.has_linked_login === true
+          has_linked_login: member?.has_linked_login === true,
+          invite_pending: member?.invite_pending === true
         }))
         .filter((member) => member.display_name);
     }

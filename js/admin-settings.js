@@ -2,6 +2,7 @@
     let displayPairingCountdownId = null;
     let adminDisplayDeviceStatus = null;
     let displayUnpairPending = false;
+    let memberInvitePending = false;
 
     async function loadAdminHouseholdConfig() {
       const client = getSupabaseClient();
@@ -244,8 +245,12 @@
             <span class="admin-settings-member-color"${(() => { const token = resolvePersonColorToken(m.color); return token ? ` style="--person-color: var(--${token})"` : ""; })()}></span>
             <span class="admin-settings-member-name">${escapeHtml(m.display_name)}</span>
             <div class="admin-settings-member-actions">
-              <span class="admin-pill${m.has_linked_login ? " admin-pill--member" : ""}">${m.has_linked_login ? "Has login" : "No login"}</span>
+              <span class="admin-pill${m.has_linked_login ? " admin-pill--member" : ""}">${m.invite_pending ? "Invite sent" : (m.has_linked_login ? "Has login" : "No login")}</span>
+              ${m.invite_pending ? `
+                <button type="button" class="admin-button admin-button--secondary admin-button--small" data-member-resend="${i}"${membersSavePending || memberInvitePending ? " disabled" : ""}>Resend</button>
+              ` : ""}
               ${m.has_linked_login ? "" : `
+                <button type="button" class="admin-button admin-button--secondary admin-button--small" data-member-invite="${i}"${membersSavePending || memberInvitePending ? " disabled" : ""}>Invite</button>
                 <button type="button" class="admin-settings-member-remove" data-member-remove="${i}" aria-label="Remove ${escapeHtml(m.display_name)}"${membersSavePending ? " disabled" : ""}>
                   <i data-lucide="x"></i>
                 </button>
@@ -1175,7 +1180,147 @@
       }
     }
 
+    const MEMBER_INVITE_ERRORS = {
+      invalid_email: "Please enter a valid email address.",
+      email_unavailable: "We couldn't invite that email. Try a different address.",
+      email_not_configured: "Invites aren't available right now. Please try again later.",
+      member_has_login: "This person already has a login.",
+      already_joined: "They've already set a password. They can sign in, or use Forgot password."
+    };
+
+    async function callInviteHouseholdMember(body) {
+      const client = getSupabaseClient();
+      if (!client) return { error: friendlySaveMessage() };
+
+      try {
+        const { data: sessionData } = await client.auth.getSession();
+        const accessToken = sessionData?.session?.access_token;
+        if (!accessToken) return { error: friendlySaveMessage() };
+
+        const response = await fetch(`${SUPABASE_URL}/functions/v1/invite-household-member`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify(body)
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          return { error: MEMBER_INVITE_ERRORS[data?.error] || friendlySaveMessage() };
+        }
+        return data || {};
+      } catch {
+        return { error: friendlySaveMessage() };
+      }
+    }
+
+    function openMemberInviteModal(member) {
+      openAdminModal(`Invite ${member.display_name}`, `
+        <form id="member-invite-form" novalidate>
+          <div class="admin-field">
+            <label for="member-invite-email">Their email</label>
+            <p class="admin-field-hint">We'll email ${escapeHtml(member.display_name)} a link to choose a password. They'll be able to see and change everything in this household, just like you.</p>
+            <input id="member-invite-email" class="admin-input" type="email" autocomplete="off" inputmode="email" placeholder="name@example.com" required>
+          </div>
+          <div class="admin-login-error" id="member-invite-error" hidden role="alert"></div>
+          <div class="admin-actions admin-actions--end">
+            <button type="button" class="admin-button admin-button--secondary" id="member-invite-cancel">Cancel</button>
+            <button type="submit" class="admin-button admin-button--primary" id="member-invite-send">Send invite</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById("member-invite-cancel")?.addEventListener("click", closeAdminModal);
+      const inviteForm = document.getElementById("member-invite-form");
+      inviteForm?.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (memberInvitePending) return;
+        const emailInput = document.getElementById("member-invite-email");
+        const errorEl = document.getElementById("member-invite-error");
+        const sendBtn = document.getElementById("member-invite-send");
+        const email = String(emailInput?.value || "").trim();
+
+        const showInviteError = (message) => {
+          if (!errorEl) return;
+          errorEl.textContent = message;
+          errorEl.hidden = !message;
+        };
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          showInviteError(MEMBER_INVITE_ERRORS.invalid_email);
+          return;
+        }
+
+        showInviteError("");
+        memberInvitePending = true;
+        if (sendBtn) {
+          sendBtn.disabled = true;
+          sendBtn.textContent = "Sending\u2026";
+        }
+
+        let result;
+        try {
+          result = await callInviteHouseholdMember({ action: "invite", member_id: member.id, email });
+        } finally {
+          memberInvitePending = false;
+        }
+
+        if (result.error) {
+          showInviteError(result.error);
+          if (sendBtn) {
+            sendBtn.disabled = false;
+            sendBtn.textContent = "Send invite";
+          }
+          return;
+        }
+
+        // The list may have been rebuilt while the request ran (e.g. a member
+        // was added), so update the current object for this member.
+        const currentMember = getAdminHouseholdMembers().find((m) => m.id === member.id);
+        if (currentMember) {
+          currentMember.has_linked_login = true;
+          currentMember.invite_pending = true;
+        }
+        // Only close the modal if it's still this invite form, not one the
+        // admin opened after cancelling.
+        if (inviteForm?.isConnected) closeAdminModal();
+        renderSettingsMembersList(getAdminHouseholdMembers());
+        showToast(`Invite sent to ${member.display_name}.`);
+      });
+    }
+
+    async function resendMemberInvite(member) {
+      if (memberInvitePending) return;
+      memberInvitePending = true;
+      renderSettingsMembersList(getAdminHouseholdMembers());
+      let result;
+      try {
+        result = await callInviteHouseholdMember({ action: "resend", member_id: member.id });
+      } finally {
+        memberInvitePending = false;
+        renderSettingsMembersList(getAdminHouseholdMembers());
+      }
+      if (result.error === MEMBER_INVITE_ERRORS.already_joined) {
+        const currentMember = getAdminHouseholdMembers().find((m) => m.id === member.id);
+        if (currentMember) currentMember.invite_pending = false;
+        renderSettingsMembersList(getAdminHouseholdMembers());
+      }
+      showToast(result.error || `Invite resent to ${member.display_name}.`);
+    }
+
     function handleSettingsMemberListClick(event) {
+      const inviteBtn = event.target.closest("[data-member-invite]");
+      if (inviteBtn) {
+        const member = getAdminHouseholdMembers()[parseInt(inviteBtn.getAttribute("data-member-invite"), 10)];
+        if (member) openMemberInviteModal(member);
+        return;
+      }
+
+      const resendBtn = event.target.closest("[data-member-resend]");
+      if (resendBtn) {
+        const member = getAdminHouseholdMembers()[parseInt(resendBtn.getAttribute("data-member-resend"), 10)];
+        if (member) resendMemberInvite(member);
+        return;
+      }
+
       const removeBtn = event.target.closest("[data-member-remove]");
       if (removeBtn) {
         pendingMemberRemovalIndex = parseInt(removeBtn.getAttribute("data-member-remove"), 10);

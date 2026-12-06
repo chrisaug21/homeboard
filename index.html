@@ -1062,7 +1062,9 @@
               placeholder="••••••••" required>
           </div>
           <div class="admin-login-error" id="admin-login-error" hidden></div>
+          <div class="admin-login-notice" id="admin-login-notice" hidden role="status"></div>
           <button type="submit" class="admin-button admin-button--primary admin-login-submit">Sign in</button>
+          <button type="button" class="admin-login-forgot" id="admin-login-forgot">Forgot password?</button>
           <div class="admin-auth-version" id="admin-login-version" aria-hidden="true"></div>
         </form>
       </div>
@@ -1197,7 +1199,7 @@
 
             <div class="admin-settings-subsection">
               <div class="admin-settings-subsection-label">Household members</div>
-              <p class="admin-field-hint">Used for to-do assignees across admin and display.</p>
+              <p class="admin-field-hint">Used for to-do assignees across admin and display. Tap Invite to give someone their own login.</p>
               <div id="settings-members-list" class="admin-settings-member-list"></div>
               <div class="admin-form-row admin-form-row--add-member">
                 <input id="settings-member-input" class="admin-input" type="text" maxlength="60"

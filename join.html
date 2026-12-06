@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <meta name="referrer" content="no-referrer">
+  <title>Set your password · Homeboard</title>
+  <link rel="stylesheet" href="css/tokens.css?v=2.5.58">
+  <style>
+    :root {
+      --radius-lg: 28px;
+      --radius-md: 22px;
+      --radius-sm: 16px;
+      --button-radius: 8px;
+      --tag-radius: 12px;
+      --transition: 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    img.brand-logo--dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      img.brand-logo--light { display: none; }
+      img.brand-logo--dark { display: block; }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-ui);
+    }
+
+    .signup-screen {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .signup-card {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      padding: 32px 24px 28px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow);
+    }
+
+    .admin-login-brand {
+      display: flex;
+      justify-content: center;
+    }
+
+    .admin-login-logo {
+      display: block;
+      width: 160px;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .signup-copy {
+      display: grid;
+      gap: 8px;
+    }
+
+    .signup-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.7rem, 6vw, 2.1rem);
+      line-height: 1;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .signup-note {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .signup-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .admin-field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .admin-field label {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .admin-input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: var(--card);
+      color: var(--ink);
+      font: inherit;
+    }
+
+    .admin-input::placeholder {
+      color: var(--muted);
+    }
+
+    .admin-input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+      border-color: var(--primary);
+    }
+
+        .admin-login-error {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      border-radius: var(--button-radius);
+      color: var(--danger);
+      font-size: 0.82rem;
+      padding: 10px 12px;
+      line-height: 1.45;
+    }
+
+    .admin-button {
+      border: 0;
+      border-radius: var(--button-radius);
+      padding: 12px 16px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease;
+    }
+
+    .admin-button:hover,
+    .admin-button:focus-visible {
+      transform: translateY(-1px);
+    }
+
+    .admin-button:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 3px;
+      box-shadow: 0 0 0 3px var(--surface);
+    }
+
+    .admin-button:disabled {
+      cursor: wait;
+      opacity: 0.6;
+      transform: none;
+    }
+
+    .admin-button--primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .signup-submit {
+      width: 100%;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .signup-version {
+      margin-top: 4px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      opacity: 0.62;
+      text-align: center;
+      text-transform: none;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    @media (max-width: 480px) {
+      .signup-card {
+        padding: 28px 20px 24px;
+      }
+
+      .signup-submit {
+        width: 100%;
+      }
+    }
+  
+    .signup-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .signup-link {
+      color: var(--primary);
+      font-weight: 800;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .signup-link:hover,
+    .signup-link:focus-visible {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="signup-screen">
+    <section class="signup-card" aria-labelledby="join-title">
+      <div class="admin-login-brand" aria-label="Homeboard">
+        <img class="brand-logo brand-logo--light admin-login-logo" src="brand/logo-stacked.svg" alt="Homeboard" width="160" decoding="async"><img class="brand-logo brand-logo--dark admin-login-logo" src="brand/logo-stacked-on-dark.svg" alt="" width="160" decoding="async">
+      </div>
+
+      <div class="signup-copy" id="join-loading">
+        <p class="signup-note">Checking your link&hellip;</p>
+      </div>
+
+      <div id="join-ready" hidden>
+        <div class="signup-copy">
+          <h1 class="signup-title" id="join-title">Welcome home</h1>
+          <p class="signup-note"><span id="join-note-lead">Choose a password for</span> <strong id="join-email"></strong>. You&rsquo;ll use it to sign in to Homeboard on your phone.</p>
+        </div>
+        <form class="signup-form" id="join-form" novalidate style="margin-top:24px">
+          <div class="admin-field">
+            <label for="password">Password</label>
+            <input id="password" class="admin-input" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required>
+          </div>
+          <div class="admin-field">
+            <label for="password-confirm">Confirm password</label>
+            <input id="password-confirm" class="admin-input" type="password" autocomplete="new-password" minlength="8" placeholder="Type it again" required>
+          </div>
+          <div class="admin-login-error" id="join-error" hidden role="alert"></div>
+          <button class="admin-button admin-button--primary signup-submit" id="join-submit" type="submit">Set password and continue</button>
+        </form>
+      </div>
+
+      <div class="signup-copy" id="join-expired" hidden>
+        <h1 class="signup-title">This link has expired</h1>
+        <p class="signup-note" id="join-expired-note">Invite links work once and only for a short time. Ask someone in your household to resend your invite from Settings in Homeboard, or sign in if you&rsquo;ve already set a password.</p>
+        <div class="signup-actions" style="margin-top:12px">
+          <a class="signup-link" href="/admin">Go to sign in</a>
+        </div>
+      </div>
+
+      <div class="signup-version" id="join-version" aria-hidden="true"></div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script>
+    const SUPABASE_URL = "%%SUPABASE_URL%%";
+    const SUPABASE_KEY = "%%SUPABASE_KEY%%";
+    const VERSION = "2.5.58";
+    // /reset (from the sign-in screen's "Forgot password?") and /join (from an
+    // invite email) share this page; only the wording differs.
+    const IS_RESET = window.location.pathname.replace(/\/+$/, "") === "/reset";
+    const SUBMIT_LABEL = IS_RESET ? "Save new password" : "Set password and continue";
+
+    // Read any error Supabase put in the link before the client clears the hash.
+    const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const linkError = initialHashParams.get("error") || initialHashParams.get("error_code");
+
+    let sb = null;
+    function getSupabaseClient() {
+      if (sb) return sb;
+      if (!window.supabase || typeof window.supabase.createClient !== "function") return null;
+      try {
+        // Same default storage as /admin, so the session carries over after
+        // the password is set.
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "implicit" }
+        });
+      } catch (error) {
+        console.warn("Supabase unavailable on join page.", error);
+      }
+      return sb;
+    }
+
+    function showState(state) {
+      document.getElementById("join-loading").hidden = state !== "loading";
+      document.getElementById("join-ready").hidden = state !== "ready";
+      document.getElementById("join-expired").hidden = state !== "expired";
+    }
+
+    function showError(message) {
+      const el = document.getElementById("join-error");
+      el.textContent = message;
+      el.hidden = !message;
+    }
+
+    function setSubmitting(isSubmitting) {
+      const btn = document.getElementById("join-submit");
+      btn.disabled = isSubmitting;
+      btn.textContent = isSubmitting ? "Saving\u2026" : SUBMIT_LABEL;
+    }
+
+    async function handleJoinSubmit(event) {
+      event.preventDefault();
+      showError("");
+      const password = document.getElementById("password").value;
+      const confirm = document.getElementById("password-confirm").value;
+
+      if (password.length < 8) {
+        showError("Please choose a password at least 8 characters long.");
+        return;
+      }
+      if (password !== confirm) {
+        showError("Those passwords don\u2019t match.");
+        return;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showError("Something went wrong. Please try again.");
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        const { error } = await client.auth.updateUser({ password });
+        if (error) {
+          const message = String(error.message || "").toLowerCase();
+          if (message.includes("session")) {
+            showState("expired");
+            return;
+          }
+          showError(message.includes("different from the old")
+            ? "Please choose a password you haven\u2019t used before."
+            : "Something went wrong saving your password. Please try again.");
+          return;
+        }
+        window.location.replace("/admin");
+      } catch (error) {
+        console.error("Setting password failed.", error);
+        showError("Something went wrong saving your password. Please try again.");
+      } finally {
+        setSubmitting(false);
+      }
+    }
+
+    async function initJoinPage() {
+      document.getElementById("join-version").textContent = `v${VERSION}`;
+      if (IS_RESET) {
+        document.title = "Reset your password \u00b7 Homeboard";
+        document.getElementById("join-title").textContent = "Reset your password";
+        document.getElementById("join-note-lead").textContent = "Choose a new password for";
+        document.getElementById("join-submit").textContent = SUBMIT_LABEL;
+        document.getElementById("join-expired-note").textContent =
+          "Password reset links work once and only for a short time. Go back to sign in and tap \u201cForgot password?\u201d to get a new one.";
+      }
+      document.getElementById("join-form").addEventListener("submit", handleJoinSubmit);
+      document.querySelectorAll("#join-form input").forEach((input) => {
+        input.addEventListener("input", () => showError(""));
+      });
+
+      if (linkError) {
+        showState("expired");
+        return;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showState("expired");
+        return;
+      }
+
+      try {
+        // getSession waits for the client to finish reading the link's tokens.
+        const { data } = await client.auth.getSession();
+        const session = data?.session;
+        if (!session?.user) {
+          showState("expired");
+          return;
+        }
+        document.getElementById("join-email").textContent = session.user.email || "your account";
+        // Drop the tokens from the address bar.
+        history.replaceState(null, "", window.location.pathname);
+        showState("ready");
+        document.getElementById("password").focus();
+      } catch (error) {
+        console.error("Could not read invite link.", error);
+        showState("expired");
+      }
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initJoinPage, { once: true });
+    } else {
+      initJoinPage();
+    }
+  </script>
+</body>
+</html>
