@@ -101,16 +101,76 @@
       setAdminAuthView("login");
       const errorEl = document.getElementById("admin-login-error");
       if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+      setAdminLoginNotice("");
       const emailInput = document.getElementById("admin-login-email");
       const passInput = document.getElementById("admin-login-password");
       if (emailInput) emailInput.value = "";
       if (passInput) passInput.value = "";
     }
 
+    function setAdminLoginNotice(message) {
+      const noticeEl = document.getElementById("admin-login-notice");
+      if (!noticeEl) return;
+      noticeEl.textContent = message;
+      noticeEl.hidden = !message;
+    }
+
+    // Sends Supabase's password-reset email. The link opens /reset (join.html),
+    // where the person chooses a new password. The reply is the same whether
+    // or not the email has an account, so this can't be used to probe emails.
+    async function handleAdminForgotPassword() {
+      const errorEl = document.getElementById("admin-login-error");
+      const forgotBtn = document.getElementById("admin-login-forgot");
+      const email = document.getElementById("admin-login-email")?.value.trim() || "";
+      if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+      setAdminLoginNotice("");
+
+      const showLoginError = (message) => {
+        if (!errorEl) return;
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      };
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showLoginError("Enter your email above, then tap Forgot password.");
+        document.getElementById("admin-login-email")?.focus();
+        return;
+      }
+
+      const client = getSupabaseClient();
+      if (!client) {
+        showLoginError("Something went wrong. Please try again.");
+        return;
+      }
+
+      if (forgotBtn) { forgotBtn.disabled = true; forgotBtn.textContent = "Sending\u2026"; }
+      try {
+        const { error } = await client.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset`
+        });
+        if (error && (error.status === 429 || /rate limit/i.test(String(error.message || "")))) {
+          showLoginError("Too many reset requests. Please wait a few minutes and try again.");
+          return;
+        }
+        if (error) {
+          console.error("Password reset request failed.", error);
+          showLoginError("Something went wrong. Please try again.");
+          return;
+        }
+        setAdminLoginNotice("If that email has a Homeboard account, we've sent a link to reset your password. Check your inbox.");
+      } catch (err) {
+        console.error("Password reset request failed.", err);
+        showLoginError("Something went wrong. Please try again.");
+      } finally {
+        if (forgotBtn) { forgotBtn.disabled = false; forgotBtn.textContent = "Forgot password?"; }
+      }
+    }
+
     function initLoginFormListeners() {
       const form = document.getElementById("admin-login-form");
       const loginVersionEl = document.getElementById("admin-login-version");
       if (loginVersionEl) loginVersionEl.textContent = `v${VERSION}`;
+      document.getElementById("admin-login-forgot")?.addEventListener("click", handleAdminForgotPassword);
       if (!form) return;
       form.addEventListener("submit", async (e) => {
         e.preventDefault();
@@ -119,6 +179,7 @@
         const submitBtn = form.querySelector("[type='submit']");
         const errorEl = document.getElementById("admin-login-error");
         if (errorEl) { errorEl.hidden = true; errorEl.textContent = ""; }
+        setAdminLoginNotice("");
         if (!email || !password) return;
         if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in\u2026"; }
         try {

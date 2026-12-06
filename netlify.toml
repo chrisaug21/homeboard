@@ -11,6 +11,11 @@
   status = 200
 
 [[redirects]]
+  from = "/reset"
+  to = "/join.html"
+  status = 200
+
+[[redirects]]
   from = "/display"
   to = "/index.html"
   status = 200

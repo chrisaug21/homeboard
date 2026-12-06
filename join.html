@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#f6f5f0">
   <meta name="referrer" content="no-referrer">
-  <title>Join your household · Homeboard</title>
-  <link rel="stylesheet" href="css/tokens.css?v=2.5.56">
+  <title>Set your password · Homeboard</title>
+  <link rel="stylesheet" href="css/tokens.css?v=2.5.57">
   <style>
     :root {
       --radius-lg: 28px;
@@ -230,13 +230,13 @@
       </div>
 
       <div class="signup-copy" id="join-loading">
-        <p class="signup-note">Checking your invite&hellip;</p>
+        <p class="signup-note">Checking your link&hellip;</p>
       </div>
 
       <div id="join-ready" hidden>
         <div class="signup-copy">
           <h1 class="signup-title" id="join-title">Welcome home</h1>
-          <p class="signup-note">Choose a password for <strong id="join-email"></strong>. You&rsquo;ll use it to sign in to Homeboard on your phone.</p>
+          <p class="signup-note"><span id="join-note-lead">Choose a password for</span> <strong id="join-email"></strong>. You&rsquo;ll use it to sign in to Homeboard on your phone.</p>
         </div>
         <form class="signup-form" id="join-form" novalidate style="margin-top:24px">
           <div class="admin-field">
@@ -254,7 +254,7 @@
 
       <div class="signup-copy" id="join-expired" hidden>
         <h1 class="signup-title">This link has expired</h1>
-        <p class="signup-note">Invite links work once and only for a short time. Ask someone in your household to resend your invite from Settings in Homeboard, or sign in if you&rsquo;ve already set a password.</p>
+        <p class="signup-note" id="join-expired-note">Invite links work once and only for a short time. Ask someone in your household to resend your invite from Settings in Homeboard, or sign in if you&rsquo;ve already set a password.</p>
         <div class="signup-actions" style="margin-top:12px">
           <a class="signup-link" href="/admin">Go to sign in</a>
         </div>
@@ -268,7 +268,11 @@
   <script>
     const SUPABASE_URL = "%%SUPABASE_URL%%";
     const SUPABASE_KEY = "%%SUPABASE_KEY%%";
-    const VERSION = "2.5.56";
+    const VERSION = "2.5.57";
+    // /reset (from the sign-in screen's "Forgot password?") and /join (from an
+    // invite email) share this page; only the wording differs.
+    const IS_RESET = window.location.pathname.replace(/\/+$/, "") === "/reset";
+    const SUBMIT_LABEL = IS_RESET ? "Save new password" : "Set password and continue";
 
     // Read any error Supabase put in the link before the client clears the hash.
     const initialHashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
@@ -305,7 +309,7 @@
     function setSubmitting(isSubmitting) {
       const btn = document.getElementById("join-submit");
       btn.disabled = isSubmitting;
-      btn.textContent = isSubmitting ? "Saving\u2026" : "Set password and continue";
+      btn.textContent = isSubmitting ? "Saving\u2026" : SUBMIT_LABEL;
     }
 
     async function handleJoinSubmit(event) {
@@ -334,8 +338,12 @@
         const { error } = await client.auth.updateUser({ password });
         if (error) {
           const message = String(error.message || "").toLowerCase();
-          showError(message.includes("session")
-            ? "This link has expired. Ask someone in your household to resend your invite."
+          if (message.includes("session")) {
+            showState("expired");
+            return;
+          }
+          showError(message.includes("different from the old")
+            ? "Please choose a password you haven\u2019t used before."
             : "Something went wrong saving your password. Please try again.");
           return;
         }
@@ -350,6 +358,14 @@
 
     async function initJoinPage() {
       document.getElementById("join-version").textContent = `v${VERSION}`;
+      if (IS_RESET) {
+        document.title = "Reset your password \u00b7 Homeboard";
+        document.getElementById("join-title").textContent = "Reset your password";
+        document.getElementById("join-note-lead").textContent = "Choose a new password for";
+        document.getElementById("join-submit").textContent = SUBMIT_LABEL;
+        document.getElementById("join-expired-note").textContent =
+          "Password reset links work once and only for a short time. Go back to sign in and tap \u201cForgot password?\u201d to get a new one.";
+      }
       document.getElementById("join-form").addEventListener("submit", handleJoinSubmit);
       document.querySelectorAll("#join-form input").forEach((input) => {
         input.addEventListener("input", () => showError(""));

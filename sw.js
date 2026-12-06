@@ -1,4 +1,4 @@
-const CACHE_NAME = "homeboard-v2.5.56";
+const CACHE_NAME = "homeboard-v2.5.57";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -80,7 +80,7 @@ self.addEventListener("fetch", (event) => {
       return caches.match("./signup.html");
     }
 
-    if (requestUrl.pathname === "/join") {
+    if (requestUrl.pathname === "/join" || requestUrl.pathname === "/reset") {
       return caches.match("./join.html");
     }
 

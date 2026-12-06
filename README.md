@@ -146,7 +146,16 @@ Settings → Household lists each person. Anyone without a login has an **Invite
 Setup (one time, after the welcome-email setup above):
 1. Deploy `invite-household-member` and run the `20261206130000_household_member_invites` migration.
 2. Supabase → Authentication → URL Configuration: add `https://homeboard.chrisaug.com/join` (and `http://localhost:8888/join` for local dev) to **Redirect URLs**.
-3. Optional: Authentication → Email → raise the email link (OTP) expiry from 1 hour to 24 hours so invite links last longer.
+3. Leave Authentication → Sign In / Providers → Email → Email OTP Expiration at the default 1 hour. It also controls password-reset links, and an expired invite is one tap to resend.
+
+### Forgot password
+
+The admin sign-in screen has a **Forgot password?** link. It calls Supabase's `resetPasswordForEmail`, which emails a one-time link to `/reset` (served by `join.html`), where the person chooses a new password. The sign-in screen shows the same message whether or not the email has an account.
+
+Supabase sends this email itself, not the edge function. Setup (one time):
+1. Supabase → Authentication → Emails → **SMTP Settings**: turn on custom SMTP using Resend (host `smtp.resend.com`, port `465`, username `resend`, password = a Resend API key, sender `hello@mail.chrisaug.com`). Supabase's built-in sender only delivers to your own team's addresses and is heavily rate-limited, so resets won't reach real users without this.
+2. Authentication → Emails → **Reset password**: set the subject to "Reset your Homeboard password" and paste in `supabase/email-templates/reset-password.html`.
+3. Authentication → URL Configuration → Redirect URLs: add `https://homeboard.chrisaug.com/reset` (and `http://localhost:8888/reset`).
 
 ## Main Features
 

@@ -13,7 +13,7 @@ Household command center PWA. Runs on a wall-mounted Android tablet in landscape
 ```text
 index.html          — single HTML file, both display + admin shells
 signup.html         — invite-code household signup at /signup
-join.html           — invited member sets their password at /join (from the welcome email link)
+join.html           — sets a password: invited members at /join (welcome email link) and "Forgot password?" resets at /reset (Netlify rewrite to join.html; `IS_RESET` swaps the wording)
 privacy.html        — standalone public privacy policy at /privacy (linked from the marketing footer; update it if data handling changes)
 css/
   display.css       — display mode styles only
@@ -45,6 +45,7 @@ netlify.toml        — build config, env var injection via sed
 
 ## Supabase Tables
 - `households` — `assistant_name`, `color_scheme`, `google_cal_id`, `google_cal_key`, `display_settings` (JSONB), `total_invited_guests`, admin PIN. The anon role (wall display) has column-level SELECT only on the display-facing columns — never `admin_pin` or `google_cal_key` — so display code must select explicit columns, never `*`; `google_cal_key` is unused by the app (the legacy public-calendar path uses the `GOOGLE_CAL_KEY` env var)
+- Admin sign-in has "Forgot password?" (`handleAdminForgotPassword` in `js/admin-core.js`): it calls Supabase `resetPasswordForEmail` with `redirectTo` `/reset` and always shows the same neutral notice so it can't be used to check which emails have accounts. Supabase sends that email itself, through custom SMTP (Resend), with the branded template in `supabase/email-templates/reset-password.html` pasted into the dashboard
 - `users` — linked to `auth.users`, household membership, role (admin/member). Additional people join a household through Settings > Household > Invite (on a `household_members` row with no login): the `invite-household-member` edge function (admin only) creates the auth user if needed and inserts the `users` row as role `admin` (other admin edge functions require it), which fires the welcome email with a one-time set-password link to `/join` (`join.html`). `get_household_members_with_login_status()` returns `has_linked_login` and `invite_pending` (linked login that has never signed in); `find_auth_user_id_by_email()` is service-role only
 - `todos` — soft delete via `archived_at`, never hard delete
 - `meal_plan` — `user_id` nullable: null = shared/household, uuid = personal; `meal_slot` is `breakfast`/`lunch`/`dinner`, gated for display by `display_settings.meal_slots`
