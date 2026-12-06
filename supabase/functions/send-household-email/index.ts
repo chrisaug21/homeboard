@@ -8,7 +8,12 @@
 // Which email goes out:
 //   * household_created: the user is the only person in their household
 //     (the creator, right after create-household-on-signup).
-//   * member_added: the household already had other people in it.
+//   * member_added: the household already had other people in it. If the
+//     person has never signed in (an invite from invite-household-member),
+//     the email carries a one-time set-password link to /join.
+//
+// { resend: true } (from invite-household-member) skips Resend's idempotency
+// dedupe so an admin can re-send an invite whose link expired.
 //
 // Required secrets: RESEND_API_KEY, HOUSEHOLD_EMAIL_WEBHOOK_SECRET.
 // Optional: EMAIL_FROM (default "Homeboard <hello@mail.chrisaug.com>"),
@@ -64,8 +69,11 @@ Deno.serve(async (request) => {
   }
 
   let userId: unknown;
+  let isResend = false;
   try {
-    ({ user_id: userId } = await request.json());
+    const body = await request.json();
+    userId = body?.user_id;
+    isResend = body?.resend === true;
   } catch (_error) {
     return jsonResponse(400, { error: "Invalid request body" });
   }
@@ -109,15 +117,35 @@ Deno.serve(async (request) => {
     .map((row) => (row.display_name ?? "").trim())
     .filter(Boolean);
 
+  const kind = (housemates ?? []).length === 0 ? "household_created" : "member_added";
+
+  // Invitees have no password yet: give them a one-time link that signs them
+  // in on /join, where they choose one. Supabase's recovery link does exactly
+  // that, and works whether or not the account already had a password.
+  let setPasswordUrl = "";
+  // A resend always gets a fresh link: opening an earlier link counts as a
+  // sign-in even if the person left before choosing a password.
+  if (kind === "member_added" && (!authData.user.last_sign_in_at || isResend)) {
+    const { data: linkData, error: linkError } = await supabase.auth.admin.generateLink({
+      type: "recovery",
+      email,
+      options: { redirectTo: `${appUrl}/join` },
+    });
+    if (linkError || !linkData?.properties?.action_link) {
+      console.error("send-household-email: could not create set-password link", { userId, linkError });
+      return jsonResponse(500, { error: "link_failed" });
+    }
+    setPasswordUrl = linkData.properties.action_link;
+  }
+
   const templateInput = {
     displayName: (userRow.display_name ?? "").trim(),
     householdName: (household?.name ?? "").trim() || "your household",
     adminUrl: `${appUrl}/admin`,
     privacyUrl: `${appUrl}/privacy`,
     housemateNames: otherNames,
+    setPasswordUrl,
   };
-
-  const kind = (housemates ?? []).length === 0 ? "household_created" : "member_added";
   const message = kind === "household_created"
     ? buildHouseholdCreatedEmail(templateInput)
     : buildMemberAddedEmail(templateInput);
@@ -129,7 +157,7 @@ Deno.serve(async (request) => {
       "Content-Type": "application/json",
       // Resend dedupes the same key for 24h, so a repeated trigger call for
       // the same user and email type never sends twice.
-      "Idempotency-Key": `${kind}-${userId}`,
+      "Idempotency-Key": isResend ? `${kind}-${userId}-${Date.now()}` : `${kind}-${userId}`,
     },
     body: JSON.stringify({
       from: Deno.env.get("EMAIL_FROM") || DEFAULT_FROM,

@@ -12,6 +12,8 @@ Household command center PWA. Runs on a wall-mounted Android tablet in landscape
 ## File Structure
 ```text
 index.html          — single HTML file, both display + admin shells
+signup.html         — invite-code household signup at /signup
+join.html           — invited member sets their password at /join (from the welcome email link)
 privacy.html        — standalone public privacy policy at /privacy (linked from the marketing footer; update it if data handling changes)
 css/
   display.css       — display mode styles only
@@ -43,7 +45,7 @@ netlify.toml        — build config, env var injection via sed
 
 ## Supabase Tables
 - `households` — `assistant_name`, `color_scheme`, `google_cal_id`, `google_cal_key`, `display_settings` (JSONB), `total_invited_guests`, admin PIN. The anon role (wall display) has column-level SELECT only on the display-facing columns — never `admin_pin` or `google_cal_key` — so display code must select explicit columns, never `*`; `google_cal_key` is unused by the app (the legacy public-calendar path uses the `GOOGLE_CAL_KEY` env var)
-- `users` — linked to `auth.users`, household membership, role (admin/member)
+- `users` — linked to `auth.users`, household membership, role (admin/member). Additional people join a household through Settings > Household > Invite (on a `household_members` row with no login): the `invite-household-member` edge function (admin only) creates the auth user if needed and inserts the `users` row as role `admin` (other admin edge functions require it), which fires the welcome email with a one-time set-password link to `/join` (`join.html`). `get_household_members_with_login_status()` returns `has_linked_login` and `invite_pending` (linked login that has never signed in); `find_auth_user_id_by_email()` is service-role only
 - `todos` — soft delete via `archived_at`, never hard delete
 - `meal_plan` — `user_id` nullable: null = shared/household, uuid = personal; `meal_slot` is `breakfast`/`lunch`/`dinner`, gated for display by `display_settings.meal_slots`
 - `meal_plan_notes` — one note per household per week, keyed by `household_id` + `week_start`
@@ -167,7 +169,7 @@ Aubergine / marigold / sage, Rubik + Manrope, flat fills (no gradients), two the
 - User-facing version labels should always render as lowercase `v${VERSION}` and must not be uppercased by CSS
 
 ## Env Vars (never hardcode)
-Netlify build env vars (injected into `js/shared.js`/`signup.html` via `sed`):
+Netlify build env vars (injected into `js/shared.js`/`signup.html`/`join.html` via `sed`):
 - `SUPABASE_URL`
 - `SUPABASE_KEY`
 - `GOOGLE_CAL_KEY`
@@ -176,7 +178,7 @@ Netlify build env vars (injected into `js/shared.js`/`signup.html` via `sed`):
 Supabase Edge Function secrets (set in the Supabase dashboard, not Netlify — never in the repo or client bundle):
 - `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` — Google OAuth client for the Calendar-connect flow
 - `OAUTH_STATE_SECRET` — signs the OAuth `state` param (see `google-calendar-connect`/`google-calendar-callback`); an app-invented secret, not something Google issues
-- `RESEND_API_KEY`, `HOUSEHOLD_EMAIL_WEBHOOK_SECRET` (+ optional `EMAIL_FROM`, `APP_URL`) — for `send-household-email`. The same webhook secret and the function URL are stored in Supabase Vault as `household_email_webhook_secret` / `household_email_function_url`; the `users_household_email` trigger on `public.users` INSERT reads them and calls the function via `pg_net`. It emails the household creator (only person in the household) or a newly added member. Templates live in `supabase/functions/send-household-email/templates.ts` (inline hex mirrors `css/tokens.css`, since email clients can't read CSS vars)
+- `RESEND_API_KEY`, `HOUSEHOLD_EMAIL_WEBHOOK_SECRET` (+ optional `EMAIL_FROM`, `APP_URL`) — for `send-household-email`. The same webhook secret and the function URL are stored in Supabase Vault as `household_email_webhook_secret` / `household_email_function_url`; the `users_household_email` trigger on `public.users` INSERT reads them and calls the function via `pg_net`. It emails the household creator (only person in the household) or a newly added member; a member who has never signed in gets a Supabase recovery link (redirect `/join`) to set a password, and `{ resend: true }` from `invite-household-member` bypasses Resend's idempotency dedupe. Templates live in `supabase/functions/send-household-email/templates.ts` (inline hex mirrors `css/tokens.css`, since email clients can't read CSS vars)
 
 ## Local Dev
 Use `netlify dev` — injects env vars correctly.

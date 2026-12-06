@@ -27,6 +27,8 @@ export interface TemplateInput {
   adminUrl: string;
   privacyUrl: string;
   housemateNames: string[];
+  // One-time sign-in link to /join for invitees who haven't set a password.
+  setPasswordUrl?: string;
 }
 
 export interface BuiltEmail {
@@ -81,6 +83,8 @@ function layout(opts: {
   steps: Step[];
   stepsHeading: string;
   ctaLabel: string;
+  ctaUrl?: string;
+  noteHtml?: string;
   input: TemplateInput;
 }): string {
   const { input } = opts;
@@ -112,10 +116,11 @@ function layout(opts: {
               <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:28px 0 8px 0;">
                 <tr>
                   <td style="background:${C.aubergine};border-radius:10px;">
-                    <a href="${escapeHtml(input.adminUrl)}" style="display:inline-block;padding:14px 26px;font-family:${DISPLAY_FONT};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${escapeHtml(opts.ctaLabel)} &rarr;</a>
+                    <a href="${escapeHtml(opts.ctaUrl || input.adminUrl)}" style="display:inline-block;padding:14px 26px;font-family:${DISPLAY_FONT};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">${escapeHtml(opts.ctaLabel)} &rarr;</a>
                   </td>
                 </tr>
-              </table>
+              </table>${opts.noteHtml ? `
+              <div style="font-family:${BODY_FONT};font-size:13px;line-height:1.5;color:${C.muted};margin-top:12px;">${opts.noteHtml}</div>` : ""}
             </td>
           </tr>
           <tr>
@@ -199,16 +204,23 @@ export function buildMemberAddedEmail(input: TemplateInput): BuiltEmail {
     { title: "Count down to something good", body: "Trips, birthdays, date nights. They'll show up on the wall display." },
   ];
 
+  const needsPassword = Boolean(input.setPasswordUrl);
+  const nextStep = needsPassword
+    ? "Choose a password to get started."
+    : "Sign in with this email address to start using it.";
+  const expiryNote = "This link works once and expires soon. If it stops working, ask someone in your household to resend your invite from Settings.";
+
   const introHtml = `
     <p style="margin:0 0 14px 0;">${escapeHtml(greeting(input.displayName))}</p>
-    <p style="margin:0;">You've been added to <strong>${escapeHtml(household)}</strong> on Homeboard.${shareLineHtml} Sign in with this email address to start using it.</p>`;
+    <p style="margin:0;">You've been added to <strong>${escapeHtml(household)}</strong> on Homeboard.${shareLineHtml} ${escapeHtml(nextStep)}</p>`;
 
   const text = [
     greeting(input.displayName),
     "",
-    `You've been added to ${household} on Homeboard.${shareLine} Sign in with this email address to start using it.`,
+    `You've been added to ${household} on Homeboard.${shareLine} ${nextStep}`,
     "",
-    `Open Homeboard: ${input.adminUrl}`,
+    needsPassword ? `Set your password: ${input.setPasswordUrl}` : `Open Homeboard: ${input.adminUrl}`,
+    ...(needsPassword ? ["", expiryNote] : []),
     "",
     "A few things to try:",
     ...steps.map((step, i) => `${i + 1}. ${step.title}: ${step.body}`),
@@ -225,7 +237,9 @@ export function buildMemberAddedEmail(input: TemplateInput): BuiltEmail {
       introHtml,
       steps,
       stepsHeading: "A few things to try",
-      ctaLabel: "Open Homeboard",
+      ctaLabel: needsPassword ? "Set your password" : "Open Homeboard",
+      ctaUrl: needsPassword ? input.setPasswordUrl : undefined,
+      noteHtml: needsPassword ? escapeHtml(expiryNote) : undefined,
       input,
     }),
     text,

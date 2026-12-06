@@ -139,6 +139,15 @@ Setup (one time):
    ```
 Until both Vault secrets exist the trigger does nothing, and an email failure never blocks signup.
 
+### Inviting household members
+
+Settings → Household lists each person. Anyone without a login has an **Invite** button. It asks for their email, and the `invite-household-member` Edge Function creates their login (or reuses an existing one that isn't in a household yet) and links it to that person as an admin. The welcome email then carries a one-time link to `/join` (`join.html`), where they choose a password and land in Admin Mode. While they haven't signed in, the row shows **Invite sent** with a **Resend** button.
+
+Setup (one time, after the welcome-email setup above):
+1. Deploy `invite-household-member` and run the `20261206130000_household_member_invites` migration.
+2. Supabase → Authentication → URL Configuration: add `https://homeboard.chrisaug.com/join` (and `http://localhost:8888/join` for local dev) to **Redirect URLs**.
+3. Optional: Authentication → Email → raise the email link (OTP) expiry from 1 hour to 24 hours so invite links last longer.
+
 ## Main Features
 
 ### Display

@@ -4221,3 +4221,8 @@
       display: block;
       text-align: right;
     }
+
+    /* Member invite: keep the Invite/Resend button compact inside a member row. */
+    .admin-settings-member-actions .admin-button--small {
+      padding: 6px 10px;
+    }
