@@ -9,6 +9,7 @@ Household command center PWA. Wall-mounted Android tablet (landscape display) + 
 ```text
 index.html          — single HTML file, both display + admin shells
 privacy.html        — standalone public privacy policy at /privacy (see Privacy Policy Compliance)
+help.html           — public help center at /help: searchable how-to articles (update it whenever a user-facing feature changes)
 css/display.css     — display mode styles only
 css/admin.css       — admin mode styles only
 js/shared.js        — Supabase init, VERSION constant, utilities, shared config
@@ -88,6 +89,9 @@ netlify.toml        — build + env var injection via sed
 - RSVP screen is **hardcoded to this household** and excluded from `active_screens` and `screen_order`. It is hidden starting Oct 11, 2026 — remove via code change after that date.
 - Google Calendar: `fetchCalendarEvents()` (`js/shared.js`) tries Google OAuth first (`google_calendar_connections`, one account per household, several calendars selectable via Settings > Integrations, fetched server-side by the `google-calendar-events` edge function so tokens never reach the browser), then falls back to the legacy public calendar ID (`households.google_cal_id`) if OAuth isn't connected.
 - Recurring to-dos: planned future PR, requires schema change to `todos`.
+
+## Help Center
+- **Keep the help center accurate.** `help.html` (served at `/help`) documents every user-facing feature except Wedding RSVP, using exact button and section names. Any PR that adds, removes, renames or changes a user-facing feature must update its article in the same PR. Each article is one `<details>` whose `id` is its public link (`/help#pair-display`), so never rename an existing id; put extra search words in `data-keywords`. The page loads no third-party scripts and no analytics; search runs in the browser and is never sent anywhere.
 
 ## Privacy Policy Compliance (CRITICAL)
 

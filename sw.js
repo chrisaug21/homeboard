@@ -1,10 +1,11 @@
-const CACHE_NAME = "homeboard-v2.5.58";
+const CACHE_NAME = "homeboard-v2.5.59";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
   "/display",
   "./signup.html",
   "./join.html",
+  "./help.html",
   "./manifest.json",
   "./manifest-admin.json",
   "./brand/logo.svg",
@@ -82,6 +83,10 @@ self.addEventListener("fetch", (event) => {
 
     if (requestUrl.pathname === "/join" || requestUrl.pathname === "/reset") {
       return caches.match("./join.html");
+    }
+
+    if (requestUrl.pathname === "/help") {
+      return caches.match("./help.html");
     }
 
     if (requestUrl.pathname === "/display") {

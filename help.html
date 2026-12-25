@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Homeboard Help Center</title>
+  <meta name="description" content="How to set up and use Homeboard: wall display, calendar, to-dos, meals, countdowns, scorecards, and household logins.">
+  <link rel="icon" type="image/svg+xml" href="/brand/app-icon.svg">
+  <link rel="stylesheet" href="/css/tokens.css?v=2.5.59">
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    img.brand-logo--dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      img.brand-logo--light { display: none; }
+      img.brand-logo--dark { display: block; }
+    }
+
+    * { box-sizing: border-box; }
+
+    [hidden] { display: none !important; }
+
+    html { scroll-padding-top: 20px; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      line-height: 1.6;
+    }
+
+    a { color: var(--primary); font-weight: 700; }
+
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .help-page {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 16px 56px;
+    }
+
+    .help-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .help-header img { width: 140px; height: auto; }
+
+    .help-back { font-size: 0.92rem; text-align: right; }
+
+    h1, h2, h3 {
+      font-family: var(--font-display);
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .help-hero { margin: 40px 0 28px; }
+
+    h1 { font-size: clamp(1.9rem, 6vw, 2.6rem); font-weight: 800; }
+
+    .help-search-label {
+      display: block;
+      margin: 8px 0 14px;
+      color: var(--muted);
+    }
+
+    .help-search {
+      width: 100%;
+      max-width: 620px;
+      padding: 14px 18px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--button-radius);
+      background: var(--card);
+      color: var(--ink);
+      font: inherit;
+      font-size: 1.05rem;
+    }
+
+    .help-search::placeholder { color: var(--muted); opacity: 1; }
+
+    .help-status { margin: 12px 0 0; color: var(--muted); }
+
+    .help-status:empty { display: none; }
+
+    .help-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .help-nav a {
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--button-radius);
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.92rem;
+      text-decoration: none;
+    }
+
+    .help-nav a:hover { background: var(--card-sunken); text-decoration: underline; }
+
+    .help-section { margin-bottom: 36px; }
+
+    h2 { font-size: 1.35rem; font-weight: 700; margin-bottom: 12px; }
+
+    .help-article {
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+    }
+
+    .help-article summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 18px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .help-article summary::-webkit-details-marker { display: none; }
+
+    .help-article summary::after {
+      content: "";
+      flex: none;
+      width: 9px;
+      height: 9px;
+      border: solid var(--muted);
+      border-width: 0 2px 2px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+
+    .help-article[open] summary::after { transform: translateY(2px) rotate(225deg); }
+
+    h3 { font-size: 1.02rem; font-weight: 500; }
+
+    .help-answer { padding: 0 18px 18px; }
+
+    .help-answer > * { margin: 0 0 12px; }
+
+    .help-answer > :last-child { margin-bottom: 0; }
+
+    .help-answer ol, .help-answer ul { padding-left: 24px; }
+
+    .help-answer li + li { margin-top: 6px; }
+
+    .help-tip {
+      padding: 12px 14px;
+      border-radius: var(--tag-radius);
+      background: var(--card-sunken);
+    }
+
+    .help-answer .help-tiers { padding: 0; list-style: none; }
+
+    .help-tier {
+      display: flex;
+      gap: 12px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--tag-radius);
+    }
+
+    .help-tier strong { flex: 0 0 84px; }
+
+    .help-tier--overdue { background: var(--time-overdue); color: var(--on-time-overdue); }
+    .help-tier--today { background: var(--time-today); color: var(--on-time-today); }
+    .help-tier--soon { background: var(--time-soon); color: var(--time-soon-fg); }
+    .help-tier--week { background: var(--time-week); color: var(--time-week-fg); }
+    .help-tier--later { background: var(--card); color: var(--muted); }
+
+    .help-contact {
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+
+    .help-contact p { margin: 0; }
+
+    .help-footer { margin-top: 28px; font-size: 0.9rem; }
+
+    @media (min-width: 860px) {
+      .help-layout {
+        display: grid;
+        grid-template-columns: 210px minmax(0, 1fr);
+        gap: 36px;
+        align-items: start;
+      }
+
+      .help-nav {
+        position: sticky;
+        top: 20px;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .help-nav a { border-color: transparent; background: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="help-page">
+    <header class="help-header">
+      <a href="/"><img class="brand-logo brand-logo--light" src="/brand/logo.svg" alt="Homeboard" width="140" decoding="async"><img class="brand-logo brand-logo--dark" src="/brand/logo-on-dark.svg" alt="Homeboard" width="140" decoding="async"></a>
+      <a class="help-back" id="help-back" href="/">&larr; Back to Homeboard</a>
+    </header>
+
+    <main>
+      <div class="help-hero" role="search">
+        <h1>Help Center</h1>
+        <label class="help-search-label" for="help-search">What do you need help with?</label>
+        <input class="help-search" id="help-search" type="search" placeholder="Try &ldquo;tablet&rdquo; or &ldquo;chores&rdquo;" autocomplete="off" spellcheck="false" aria-controls="help-content">
+        <p class="help-status" id="help-status" role="status"></p>
+      </div>
+
+      <div class="help-layout">
+      <nav class="help-nav" id="help-nav" aria-label="Help topics">
+        <a href="#get-started">Get started</a>
+        <a href="#wall-display">Wall display</a>
+        <a href="#calendar">Calendar</a>
+        <a href="#to-dos">To-dos</a>
+        <a href="#meals">Meals</a>
+        <a href="#countdowns">Countdowns</a>
+        <a href="#scorecards">Scorecards</a>
+        <a href="#household">Household and account</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+      </nav>
+
+      <!-- Each article is one <details>: its id is its link (/help#id), and data-keywords
+           holds extra search words. Steps must use the app's exact button names. -->
+      <div id="help-content">
+        <section class="help-section" id="get-started" aria-labelledby="get-started-title">
+          <h2 id="get-started-title">Get started</h2>
+          <details class="help-article" id="how-it-works" data-keywords="overview basics introduction admin display phone tablet what is">
+            <summary><h3>How Homeboard works</h3></summary>
+            <div class="help-answer">
+              <p>Homeboard has two parts that stay in sync:</p>
+              <ul>
+                <li><strong>Admin</strong>, on your phone, is where you add and change things. Open <strong>homeboard.chrisaug.com/admin</strong>.</li>
+                <li><strong>The wall display</strong>, on a tablet, shows everything to the whole household. Open <strong>homeboard.chrisaug.com/display</strong>.</li>
+              </ul>
+              <p>In Admin, the tabs along the bottom are To-do, Meals, Events and Scorecard. The gear at the top right opens Settings.</p>
+            </div>
+          </details>
+          <details class="help-article" id="sign-up" data-keywords="signup register account invite code join new password">
+            <summary><h3>Create your household</h3></summary>
+            <div class="help-answer">
+              <p>You need an invite code to create a new household.</p>
+              <ol>
+                <li>Go to <a href="/signup">the sign-up page</a>.</li>
+                <li>Enter your invite code, name, email and a password of at least 8 characters.</li>
+                <li>Tap <strong>Create account</strong>.</li>
+                <li>Follow the short intro to add household members and pick a display style.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Joining someone else&rsquo;s household? You don&rsquo;t need a code. Ask them to <a href="#invite-member">invite you</a>.</p>
+            </div>
+          </details>
+          <details class="help-article" id="pair-display" data-keywords="connect wall display device screen code pairing setup kiosk ipad android">
+            <summary><h3>Pair your tablet</h3></summary>
+            <div class="help-answer">
+              <p>Pairing connects a tablet to your household with a one-time code.</p>
+              <ol>
+                <li>On the tablet, open <strong>homeboard.chrisaug.com/display</strong> in a browser, with the tablet turned sideways.</li>
+                <li>On your phone, open <strong>Settings</strong> and find <strong>Display pairing</strong> in the Display section.</li>
+                <li>Tap <strong>Generate pairing code</strong>.</li>
+                <li>Type the 4-character code on the tablet and tap <strong>Pair this display</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Codes work once and expire after 15 minutes. If yours runs out, generate another.</p>
+            </div>
+          </details>
+          <details class="help-article" id="add-to-phone" data-keywords="install app icon shortcut iphone android bookmark download pwa">
+            <summary><h3>Add Admin to your phone&rsquo;s home screen</h3></summary>
+            <div class="help-answer">
+              <p>Homeboard isn&rsquo;t in an app store, but you can add it to your home screen like an app.</p>
+              <ol>
+                <li>Open <strong>homeboard.chrisaug.com/admin</strong> on your phone.</li>
+                <li><strong>iPhone (Safari):</strong> tap the Share button, then <strong>Add to Home Screen</strong>.</li>
+                <li><strong>Android (Chrome):</strong> tap the three-dot menu, then <strong>Add to Home screen</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="intro-tour" data-keywords="onboarding walkthrough setup again tutorial">
+            <summary><h3>Replay the intro tour</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong>.</li>
+                <li>Scroll to <strong>Help</strong>.</li>
+                <li>Tap <strong>Relaunch intro tour</strong>.</li>
+              </ol>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="wall-display" aria-labelledby="wall-display-title">
+          <h2 id="wall-display-title">Wall display</h2>
+          <details class="help-article" id="move-screens" data-keywords="swipe navigate rotate next previous arrows footer buttons">
+            <summary><h3>Move between screens</h3></summary>
+            <div class="help-answer">
+              <p>The display changes screens by itself. To move it yourself, swipe left or right, or tap an icon in the bottom bar.</p>
+              <p class="help-tip"><strong>Good to know:</strong> Touching the display restarts the timer, so it won&rsquo;t move on while you&rsquo;re using it. If you have several countdowns or scorecards, they share one icon. Tap it, then swipe to see the rest.</p>
+            </div>
+          </details>
+          <details class="help-article" id="choose-screens" data-keywords="hide show turn off active screens order remove calendar">
+            <summary><h3>Choose and reorder screens</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and go to the Display section.</li>
+                <li>Under <strong>Active screens</strong>, check the screens you want. At least one must stay on.</li>
+                <li>Under <strong>Screen order</strong>, use the arrows to rearrange them.</li>
+                <li>Tap <strong>Save</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> The Countdowns screen is skipped when there&rsquo;s nothing to count down to.</p>
+            </div>
+          </details>
+          <details class="help-article" id="rotation-timers" data-keywords="seconds speed slow fast rotation timer duration interval">
+            <summary><h3>Change how long each screen stays up</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and find <strong>Rotation timers</strong> in the Display section.</li>
+                <li>Enter the seconds for each screen, from 5 to 600.</li>
+                <li>Tap <strong>Save</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="display-look" data-keywords="theme color scheme dark mode night appearance style">
+            <summary><h3>Switch between light and dark</h3></summary>
+            <div class="help-answer">
+              <p>The wall display and your Admin app each have their own setting.</p>
+              <ul>
+                <li><strong>Wall display:</strong> Settings &rsaquo; Display &rsaquo; <strong>Display color scheme</strong>, then <strong>Save</strong>.</li>
+                <li><strong>Admin:</strong> Settings &rsaquo; Account &rsaquo; <strong>Admin theme</strong>, then <strong>Save</strong>.</li>
+              </ul>
+              <p><strong>Match device</strong> follows the light or dark setting of the tablet or phone itself.</p>
+            </div>
+          </details>
+          <details class="help-article" id="assistant-name" data-keywords="assistant name rename title footer household label logo">
+            <summary><h3>Change the name in the bottom bar</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and find <strong>Assistant name</strong> in the Household section.</li>
+                <li>Type a name, or leave it blank to show the Homeboard logo.</li>
+                <li>Tap <strong>Save</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="unpair-display" data-keywords="disconnect remove device lost stolen new tablet reset">
+            <summary><h3>Replace or unpair a tablet</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and find <strong>Paired display</strong> in the Display section.</li>
+                <li>Tap <strong>Unpair this display</strong>, then <strong>Unpair</strong>.</li>
+                <li>To set up a new tablet, <a href="#pair-display">pair it with a new code</a>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> If more than one tablet is paired, this unpairs all of them. The old tablet returns to its pairing screen the next time it checks in, usually within a few minutes.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="calendar" aria-labelledby="calendar-title">
+          <h2 id="calendar-title">Calendar</h2>
+          <details class="help-article" id="connect-google" data-keywords="gcal sync events link account private oauth">
+            <summary><h3>Connect Google Calendar</h3></summary>
+            <div class="help-answer">
+              <p>Homeboard can only read your calendar. It never changes anything in Google.</p>
+              <ol>
+                <li>Open <strong>Settings</strong> and go to the Integrations section.</li>
+                <li>Under Calendar source, choose <strong>Private (Google) calendar</strong>.</li>
+                <li>Tap <strong>Connect Google Calendar</strong>, sign in to Google and allow access.</li>
+                <li>When you&rsquo;re back in Homeboard, check the calendars you want to show and tap <strong>Save</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Each household connects one Google account, but it can show as many of that account&rsquo;s calendars as you like.</p>
+            </div>
+          </details>
+          <details class="help-article" id="pick-calendars" data-keywords="choose select add remove manage calendars birthdays holidays">
+            <summary><h3>Change which calendars show</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and go to the Integrations section.</li>
+                <li>Tap <strong>Manage calendars</strong>.</li>
+                <li>Check the ones you want and tap <strong>Save</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="partner-calendar" data-keywords="partner spouse husband wife family share second account another multiple">
+            <summary><h3>Show someone else&rsquo;s calendar too</h3></summary>
+            <div class="help-answer">
+              <p>Share their calendar with the Google account you connected. It will then appear in your list.</p>
+              <ol>
+                <li>On a computer, have them open Google Calendar, then their calendar&rsquo;s <strong>Settings and sharing</strong>.</li>
+                <li>Have them share it with your connected Google account and allow it to see all event details.</li>
+                <li>Open the email Google sends you and add the calendar.</li>
+                <li>In Homeboard, go to <strong>Settings</strong> &rsaquo; Integrations &rsaquo; <strong>Manage calendars</strong>, check the new calendar and tap <strong>Save</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="private-events" data-keywords="busy privacy secret surprise hide details visibility">
+            <summary><h3>Hide private events</h3></summary>
+            <div class="help-answer">
+              <p>Events you mark private in Google Calendar show on the wall as &ldquo;Busy,&rdquo; with no details. That&rsquo;s the default.</p>
+              <p>To change it, go to <strong>Settings</strong> &rsaquo; Integrations &rsaquo; <strong>Private events</strong> and pick <strong>Show full details</strong>.</p>
+              <p class="help-tip"><strong>Good to know:</strong> Only events marked private are hidden. For a surprise party, set the event to private in Google Calendar first.</p>
+            </div>
+          </details>
+          <details class="help-article" id="public-calendar" data-keywords="calendar id public without google account shared">
+            <summary><h3>Use a public calendar instead</h3></summary>
+            <div class="help-answer">
+              <p>If you&rsquo;d rather not connect a Google account, Homeboard can read a calendar you&rsquo;ve made public.</p>
+              <ol>
+                <li>On a computer, open that calendar&rsquo;s <strong>Settings and sharing</strong> in Google Calendar and make it available to the public.</li>
+                <li>Copy the <strong>Calendar ID</strong> from the Integrate calendar section.</li>
+                <li>In Homeboard, go to <strong>Settings</strong> &rsaquo; Integrations and choose <strong>Public calendar</strong>.</li>
+                <li>Paste the ID and tap <strong>Save</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> A public calendar can be seen by anyone on the internet, so don&rsquo;t use one for anything personal.</p>
+            </div>
+          </details>
+          <details class="help-article" id="calendar-views" data-keywords="week month upcoming days view event details location today">
+            <summary><h3>Look around the calendar</h3></summary>
+            <div class="help-answer">
+              <ul>
+                <li>Tap an event to see its time, location and notes.</li>
+                <li>Use the arrows to look ahead or back, and <strong>Today</strong> to return.</li>
+                <li>On the monthly view, tap the &ldquo;more&rdquo; label on a busy day to see everything.</li>
+              </ul>
+              <p>To show 5 or 7 days on the upcoming view, go to <strong>Settings</strong> &rsaquo; Display &rsaquo; <strong>Upcoming view days</strong>, then tap <strong>Save</strong>.</p>
+              <p class="help-tip"><strong>Good to know:</strong> Homeboard can&rsquo;t add or edit events. Do that in Google Calendar and they&rsquo;ll appear here.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="to-dos" aria-labelledby="to-dos-title">
+          <h2 id="to-dos-title">To-dos</h2>
+          <details class="help-article" id="add-todo" data-keywords="task chore create due date assign notes reminder edit">
+            <summary><h3>Add and assign a to-do</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>To-do</strong> tab, tap <strong>+ Add</strong>.</li>
+                <li>Type what needs doing. Notes, assignees and a due date are optional.</li>
+                <li>Tap <strong>Add Todo</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> You can assign a to-do to more than one person. To change one later, tap it.</p>
+            </div>
+          </details>
+          <details class="help-article" id="repeat-todo" data-keywords="recurring weekly monthly chore schedule trash repeat every">
+            <summary><h3>Make a to-do repeat</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Add a to-do, or tap one to edit it.</li>
+                <li>Check <strong>Repeat this todo</strong>.</li>
+                <li>Choose <strong>After an interval</strong> (such as 2 weeks after you finish it) or <strong>On a set schedule</strong> (such as every Monday).</li>
+                <li>Set the first due date and save.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> The next one appears when you complete the current one. To end the series, tap the to-do, tap <strong>Remove</strong>, then <strong>Stop repeating and remove all</strong>.</p>
+            </div>
+          </details>
+          <details class="help-article" id="todo-colors" data-keywords="red yellow orange green purple overdue late color key legend">
+            <summary><h3>What the to-do colors mean</h3></summary>
+            <div class="help-answer">
+              <p>A card&rsquo;s color shows how soon it&rsquo;s due.</p>
+              <ul class="help-tiers">
+                <li class="help-tier help-tier--overdue"><strong>Overdue</strong> The due date has passed</li>
+                <li class="help-tier help-tier--today"><strong>Today</strong> Due today</li>
+                <li class="help-tier help-tier--soon"><strong>Soon</strong> Due in 1 to 3 days</li>
+                <li class="help-tier help-tier--week"><strong>This week</strong> Due in 4 to 7 days</li>
+                <li class="help-tier help-tier--later"><strong>Later</strong> More than a week away, or no date</li>
+              </ul>
+            </div>
+          </details>
+          <details class="help-article" id="complete-todo" data-keywords="check off finish done undo mistake accident archive history completed">
+            <summary><h3>Complete a to-do</h3></summary>
+            <div class="help-answer">
+              <p>Tap the circle on a to-do, on your phone or on the wall. The wall display celebrates with you.</p>
+              <p>Finished to-dos are saved by month under <strong>Archived</strong>, at the bottom of the To-do tab.</p>
+              <p class="help-tip"><strong>Good to know:</strong> Checked one off by mistake on your phone? Open <strong>Archived</strong> right away and tap <strong>Undo completion</strong>. It&rsquo;s only offered for the last to-do you completed, and goes away when you leave the tab. To-dos completed on the wall can&rsquo;t be undone, so add them again.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="meals" aria-labelledby="meals-title">
+          <h2 id="meals-title">Meals</h2>
+          <details class="help-article" id="plan-meals" data-keywords="dinner lunch breakfast menu food cook takeout week plan">
+            <summary><h3>Plan the week&rsquo;s meals</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>Meals</strong> tab, tap a day.</li>
+                <li>Pick a type, such as Cooking or Delivery.</li>
+                <li>Type the meal and tap <strong>Save</strong>.</li>
+              </ol>
+              <p>Use the arrows to plan last week, this week or next week. The wall display always shows the current week, starting Monday.</p>
+              <p class="help-tip"><strong>Good to know:</strong> You can change a planned meal but not clear it. If plans fall through, type something like &ldquo;Leftovers.&rdquo;</p>
+            </div>
+          </details>
+          <details class="help-article" id="weekly-note" data-keywords="weekly note reminder grocery defrost">
+            <summary><h3>Add a note for the week</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>Meals</strong> tab, scroll to <strong>Weekly Note</strong> and tap it.</li>
+                <li>Type your note and tap <strong>Save Note</strong>.</li>
+              </ol>
+              <p>It appears next to the meals on the wall display.</p>
+            </div>
+          </details>
+          <details class="help-article" id="meal-slots" data-keywords="breakfast lunch dinner school lunch rename enable slots kids supper">
+            <summary><h3>Show breakfast and lunch, or rename them</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and find <strong>Meal Plan types</strong> in the Display section.</li>
+                <li>Check the meals you want to plan, then tap <strong>Save</strong> at the end of the Display settings.</li>
+                <li>To use your own names, such as &ldquo;School lunch,&rdquo; tap <strong>Rename meal types</strong>.</li>
+              </ol>
+              <p>Each meal gets its own screen on the wall and its own tab in Meals.</p>
+            </div>
+          </details>
+          <details class="help-article" id="meal-types" data-keywords="cooking delivery hellofresh date night custom type icon leftovers takeout">
+            <summary><h3>Customize meal types and icons</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and tap <strong>Customize meal types</strong> in the Household section.</li>
+                <li>Check the types you use.</li>
+                <li>To add your own, type a name and tap <strong>Add</strong>. Tap any icon to change it.</li>
+                <li>Tap <strong>Save</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Turning off a type never changes meals you&rsquo;ve already planned.</p>
+            </div>
+          </details>
+          <details class="help-article" id="meal-library" data-keywords="library favorites suggestions autocomplete history recipes delete saved">
+            <summary><h3>Reuse and tidy saved meals</h3></summary>
+            <div class="help-answer">
+              <p>Homeboard remembers each meal you plan and suggests matching ones as you type.</p>
+              <p>To remove old ones, open <strong>Settings</strong>, tap <strong>Manage meal library</strong> in the Household section, and use the trash icon next to a meal.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="countdowns" aria-labelledby="countdowns-title">
+          <h2 id="countdowns-title">Countdowns</h2>
+          <details class="help-article" id="add-countdown" data-keywords="event trip vacation birthday holiday days until new">
+            <summary><h3>Create a countdown</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>Events</strong> tab, tap <strong>+ Add</strong>.</li>
+                <li>Enter a name and date.</li>
+                <li>Add a location, description, start time or photo if you like.</li>
+                <li>Tap <strong>Save Countdown</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Countdowns disappear on their own after the day passes.</p>
+            </div>
+          </details>
+          <details class="help-article" id="countdown-from-event" data-keywords="google event flag calendar convert">
+            <summary><h3>Turn a calendar event into a countdown</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li><a href="#connect-google">Set up your calendar</a> if you haven&rsquo;t already.</li>
+                <li>On the <strong>Events</strong> tab, go to <strong>Calendar Events</strong> and find the event. Use the arrows to change months.</li>
+                <li>Tap it, check the details and tap <strong>Save Countdown</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Details are copied once. If the event later changes in Google Calendar, update the countdown too.</p>
+            </div>
+          </details>
+          <details class="help-article" id="countdown-photo" data-keywords="picture image unsplash upload background crop focus">
+            <summary><h3>Add or change a photo</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>Events</strong> tab, tap <strong>Edit</strong> on a countdown.</li>
+                <li>Under Photo, search for a word like &ldquo;beach&rdquo; and tap <strong>Get photo</strong>, or upload your own.</li>
+                <li>If part of the photo gets cut off, tap what should stay in view under <strong>Photo focus</strong>.</li>
+                <li>Tap <strong>Save Changes</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Don&rsquo;t like the photo you got? Tap <strong>Refresh photo</strong> on the countdown for another. Uploading your own replaces it.</p>
+            </div>
+          </details>
+          <details class="help-article" id="countdown-style" data-keywords="ticket postcard card style icon template design">
+            <summary><h3>Change how a countdown looks</h3></summary>
+            <div class="help-answer">
+              <p>Tap <strong>Edit</strong> on a countdown and choose a <strong>Card style</strong>: Ticket, Postcard, or Auto to alternate between them.</p>
+              <p>To set the icon, tap <strong>Browse</strong> next to Icon, find one you like and type its name, such as <strong>plane</strong>.</p>
+            </div>
+          </details>
+          <details class="help-article" id="countdown-visibility" data-keywords="show starting days before hide delay visible early missing countdown">
+            <summary><h3>Choose when a countdown appears</h3></summary>
+            <div class="help-answer">
+              <p>Tap <strong>Edit</strong> on a countdown and enter a number under <strong>Show starting</strong>. With 30, it stays off the wall until 30 days before the event.</p>
+              <p>Leave it blank to show it right away.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="scorecards" aria-labelledby="scorecards-title">
+          <h2 id="scorecards-title">Scorecards</h2>
+          <details class="help-article" id="create-scorecard" data-keywords="game points jeopardy players score new board card">
+            <summary><h3>Set up a scorecard</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <strong>Scorecard</strong> tab, tap <strong>+ Add</strong>.</li>
+                <li>Enter a name and 2 to 6 players, each with a color.</li>
+                <li>Under <strong>Increment buttons</strong>, set the points you&rsquo;ll use most. Use a minus sign for a button that takes points away.</li>
+                <li>Tap <strong>Create</strong>. The first game starts right away.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Not on the wall? Check that <strong>Scorecards</strong> is on under Settings &rsaquo; Display &rsaquo; Active screens, and that your change is saved.</p>
+            </div>
+          </details>
+          <details class="help-article" id="keep-score" data-keywords="add points subtract mistake undo log score history">
+            <summary><h3>Keep score and undo</h3></summary>
+            <div class="help-answer">
+              <p>Tap the point buttons on the wall display, or tap the scorecard on your phone. With 5 or 6 players, tap a player on the wall first, then the points.</p>
+              <p>Made a mistake? Tap <strong>Undo</strong>. It covers changes made on that device since you opened Homeboard.</p>
+              <p class="help-tip"><strong>Good to know:</strong> On your phone, tap <strong>Score log</strong> to see every change in the current game.</p>
+            </div>
+          </details>
+          <details class="help-article" id="bonus-round" data-keywords="wager bet final jeopardy double secret">
+            <summary><h3>Play a bonus round</h3></summary>
+            <div class="help-answer">
+              <p>Everyone secretly bets some of their points on one last question.</p>
+              <ol>
+                <li>Tap <strong>Bonus round</strong> on the scorecard.</li>
+                <li>Each player enters a wager, up to their current score, and taps the lock.</li>
+                <li>Ask the question, then mark each player <strong>Correct</strong> or <strong>Incorrect</strong>.</li>
+                <li>Tap <strong>Reveal wagers</strong>, then <strong>Apply results</strong>.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Finish on the device you started on. The other one updates once the results are applied.</p>
+            </div>
+          </details>
+          <details class="help-article" id="end-game" data-keywords="finish winner new game archive delete history past results">
+            <summary><h3>End a game and see past ones</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Tap <strong>End game</strong> to see the winner.</li>
+                <li>Tap <strong>New game</strong> to play again, or <strong>Archive scorecard</strong> to put it away.</li>
+              </ol>
+              <p>To see past games, tap the scorecard on your phone. To remove a scorecard, tap it, then <strong>Edit</strong>, then <strong>Delete</strong>.</p>
+              <p class="help-tip"><strong>Good to know:</strong> Archived and deleted scorecards can&rsquo;t be reopened in the app.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="household" aria-labelledby="household-title">
+          <h2 id="household-title">Household and account</h2>
+          <details class="help-article" id="add-member" data-keywords="family people kids wife husband partner person name add child roommate assignee">
+            <summary><h3>Add or remove household members</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and find <strong>Household members</strong> in the Household section.</li>
+                <li>Type a name and tap <strong>Save</strong>.</li>
+              </ol>
+              <p>They can be assigned to-dos right away, with no login needed. To remove someone, tap the X by their name.</p>
+              <p class="help-tip"><strong>Good to know:</strong> People with their own login can&rsquo;t be removed in the app. <a href="#contact">Contact us</a> for help.</p>
+            </div>
+          </details>
+          <details class="help-article" id="invite-member" data-keywords="invite partner spouse wife husband add share access email second user account">
+            <summary><h3>Give someone their own login</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li><a href="#add-member">Add them as a member</a> if they aren&rsquo;t one yet.</li>
+                <li>Tap <strong>Invite</strong> next to their name.</li>
+                <li>Enter their email and tap <strong>Send invite</strong>.</li>
+                <li>They open the link in the email and choose a password.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Anyone you invite can see and change everything in your household. If their link expires, tap <strong>Resend</strong>.</p>
+            </div>
+          </details>
+          <details class="help-article" id="forgot-password" data-keywords="login sign in locked out reset change password">
+            <summary><h3>Reset a forgotten password</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>On the <a href="/admin">sign-in screen</a>, type your email.</li>
+                <li>Tap <strong>Forgot password?</strong></li>
+                <li>Open the link we email you and choose a new password.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Already signed in and want a new password? Sign out from Settings &rsaquo; Account first, then follow the same steps.</p>
+            </div>
+          </details>
+          <details class="help-article" id="change-name" data-keywords="display name profile rename">
+            <summary><h3>Change your name</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and go to the Account section.</li>
+                <li>Edit <strong>Display name</strong> and tap <strong>Save</strong>.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="delete-data" data-keywords="close account cancel remove privacy gdpr erase">
+            <summary><h3>Delete your account and data</h3></summary>
+            <div class="help-answer">
+              <p>Email <a href="mailto:chris@chrisaug.com">chris@chrisaug.com</a> from the address you signed up with, and we&rsquo;ll delete your account and your household&rsquo;s data.</p>
+              <p>To disconnect only Google Calendar, go to <strong>Settings</strong> &rsaquo; Integrations and tap <strong>Disconnect</strong>. Our <a href="/privacy">Privacy Policy</a> explains what we store.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-section" id="troubleshooting" aria-labelledby="troubleshooting-title">
+          <h2 id="troubleshooting-title">Troubleshooting</h2>
+          <details class="help-article" id="display-outdated" data-keywords="refresh sync not updating stale old frozen changes not showing">
+            <summary><h3>The wall display is out of date</h3></summary>
+            <div class="help-answer">
+              <p>Changes from your phone usually reach the wall within 5 minutes. Settings can take up to 30.</p>
+              <ol>
+                <li>To update now, tap the refresh button at the bottom right of the display.</li>
+                <li>If nothing changes, check that the tablet is online.</li>
+                <li>Still stuck? Reload the page on the tablet. It stays paired.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="calendar-missing" data-keywords="google not working empty blank events missing reconnect renew">
+            <summary><h3>Calendar events aren&rsquo;t showing</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Open <strong>Settings</strong> and go to the Integrations section.</li>
+                <li>If you see <strong>Reconnect</strong>, tap it and sign in to Google again.</li>
+                <li>If you&rsquo;re connected, tap <strong>Manage calendars</strong> and check that the right ones are selected.</li>
+                <li>Using a public calendar? Check that the calendar ID is correct and the calendar is still public.</li>
+                <li>Tap the refresh button on the wall display.</li>
+              </ol>
+            </div>
+          </details>
+          <details class="help-article" id="pairing-problems" data-keywords="invalid expired code too many attempts pair error tablet">
+            <summary><h3>My pairing code doesn&rsquo;t work</h3></summary>
+            <div class="help-answer">
+              <ul>
+                <li><strong>&ldquo;Invalid or expired code&rdquo;:</strong> generate a new code in Settings. Each one works once, for 15 minutes.</li>
+                <li><strong>&ldquo;Too many attempts&rdquo;:</strong> wait 10 minutes, then try a new code.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="help-article" id="tablet-shows-admin" data-keywords="wrong page sign in admin homepage portrait small screen landing">
+            <summary><h3>My tablet doesn&rsquo;t show the display</h3></summary>
+            <div class="help-answer">
+              <ul>
+                <li><strong>You see a sign-in page:</strong> the screen is too narrow for the display. Turn the tablet sideways and open <strong>homeboard.chrisaug.com/display</strong> again. Phones always open Admin.</li>
+                <li><strong>You see the Homeboard welcome page:</strong> add <strong>/display</strong> to the end of the address.</li>
+              </ul>
+            </div>
+          </details>
+          <details class="help-article" id="email-missing" data-keywords="spam junk email not received link expired">
+            <summary><h3>An invite or reset email didn&rsquo;t arrive</h3></summary>
+            <div class="help-answer">
+              <ol>
+                <li>Check your spam or junk folder.</li>
+                <li>Make sure the email address was typed correctly.</li>
+                <li>For an invite, ask the person who invited you to tap <strong>Resend</strong> next to your name in Settings.</li>
+                <li>For a password reset, wait a few minutes, then tap <strong>Forgot password?</strong> again.</li>
+              </ol>
+              <p class="help-tip"><strong>Good to know:</strong> Reset emails only go to addresses that have a Homeboard account.</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="help-contact" id="contact" aria-labelledby="contact-title">
+          <h2 id="contact-title">Still stuck?</h2>
+          <p>Email <a href="mailto:chris@chrisaug.com">chris@chrisaug.com</a> and tell us what you were trying to do.</p>
+        </section>
+
+        <p class="help-footer"><a href="/privacy">Privacy Policy</a></p>
+      </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const searchInput = document.getElementById("help-search");
+      const statusEl = document.getElementById("help-status");
+      const navEl = document.getElementById("help-nav");
+      const sections = Array.from(document.querySelectorAll(".help-section"));
+
+      function normalize(text) {
+        return String(text || "")
+          .toLowerCase()
+          .replace(/[\u2018\u2019']/g, "")
+          .replace(/[^\p{L}\p{N}]+/gu, " ")
+          .trim();
+      }
+
+      // Words that match everything or nothing useful in a typed question.
+      const STOP_WORDS = new Set("a an the i my me we our you your to of in on for and or is are do does did how what where when why can cant dont doesnt isnt arent wont it its with from this that".split(" "));
+
+      const articles = Array.from(document.querySelectorAll(".help-article")).map((el) => ({
+        el,
+        text: ` ${normalize(`${el.textContent} ${el.dataset.keywords}`)}`
+      }));
+
+      // "chores" should also find "chore", so a plural falls back to its singular.
+      function matchesWord(text, word) {
+        if (text.includes(` ${word}`)) return true;
+        return word.length > 3 && word.endsWith("s") && text.includes(` ${word.slice(0, -1)}`);
+      }
+
+      function runSearch() {
+        const allWords = normalize(searchInput.value).split(" ").filter(Boolean);
+        const usefulWords = allWords.filter((word) => !STOP_WORDS.has(word));
+        const words = usefulWords.length ? usefulWords : allWords;
+        const isSearching = words.length > 0;
+        let count = 0;
+
+        // Show articles with every word; if none have them all, show the closest.
+        const scores = articles.map(({ text }) => words.filter((word) => matchesWord(text, word)).length);
+        const bestScore = Math.max(...scores);
+
+        articles.forEach(({ el }, index) => {
+          const isMatch = !isSearching || (bestScore > 0 && scores[index] === bestScore);
+          el.hidden = !isMatch;
+          if (isMatch) count += 1;
+        });
+        sections.forEach((section) => {
+          section.hidden = !section.querySelector(".help-article:not([hidden])");
+        });
+        navEl.hidden = isSearching;
+
+        if (!isSearching) statusEl.textContent = "";
+        else if (count === 0) statusEl.textContent = "No matches. Try a different word, or email us below.";
+        else statusEl.textContent = `${count} ${count === 1 ? "article" : "articles"} found`;
+      }
+
+      // Opens the article named in the address, so /help#pair-display works as a link.
+      function openFromHash() {
+        const id = window.location.hash.slice(1);
+        const target = id && document.getElementById(id);
+        if (!target) return;
+        if (searchInput.value) {
+          searchInput.value = "";
+          runSearch();
+        }
+        if (target.matches(".help-article")) target.open = true;
+        target.scrollIntoView();
+      }
+
+      // Send people back where they came from; anything unexpected goes home.
+      if (new URLSearchParams(window.location.search).get("from") === "admin") {
+        document.getElementById("help-back").href = "/admin";
+      }
+
+      // Opening an article puts its link in the address bar, ready to share.
+      articles.forEach(({ el }) => {
+        el.querySelector("summary").addEventListener("click", () => {
+          if (!el.open) {
+            window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${el.id}`);
+          }
+        });
+      });
+
+      searchInput.addEventListener("input", runSearch);
+      window.addEventListener("hashchange", openFromHash);
+      // Clicking a link to the article already in the address fires no hashchange.
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest('a[href^="#"]');
+        if (link && link.hash === window.location.hash) openFromHash();
+      });
+      runSearch();
+      openFromHash();
+    })();
+  </script>
+</body>
+</html>
