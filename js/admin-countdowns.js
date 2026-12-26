@@ -498,11 +498,14 @@
       }
 
       const { data } = client.storage.from(COUNTDOWN_CUSTOM_PHOTO_BUCKET).getPublicUrl(path);
-      const publicUrl = data?.publicUrl || null;
-      if (!publicUrl) {
+      const baseUrl = data?.publicUrl || null;
+      if (!baseUrl) {
         console.error("Countdown custom photo public URL missing.", { countdownId, path });
         return null;
       }
+      // Replacement photos reuse the same storage path, so version the URL.
+      // Otherwise browsers keep showing the cached previous photo.
+      const publicUrl = `${baseUrl}?v=${Date.now()}`;
 
       const { error: updateError } = await client
         .from("countdowns")
