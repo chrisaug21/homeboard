@@ -114,15 +114,13 @@
           return;
         }
 
-        if (!response.ok || !data?.household_id) {
+        if (!response.ok || !data?.household_id || !data?.device_token) {
           setDisplayPairingError("Something went wrong. Please try again.");
           return;
         }
 
         localStorage.setItem(HOMEBOARD_HOUSEHOLD_STORAGE_KEY, data.household_id);
-        if (data.device_token) {
-          setDisplayDeviceToken(data.device_token);
-        }
+        setDisplayDeviceToken(data.device_token);
 
         if (codeInput) {
           codeInput.value = "";
@@ -190,7 +188,9 @@
         return;
       }
 
-      if (!getDisplayHouseholdId()) {
+      // A tablet paired before device tokens existed has a household but no
+      // token, so it can't load any data and has to be paired again.
+      if (!getDisplayHouseholdId() || !getDisplayDeviceToken()) {
         showDisplayPairingUi();
         return;
       }
