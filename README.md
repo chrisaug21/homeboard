@@ -66,7 +66,9 @@ Signup mode is public and uses invite codes to create a new household.
 Display mode does not require a logged-in user.
 
 - the display stores its paired household in `localStorage` under `homeboard_household_id`
-- once paired, the display reads household data using the public Supabase key and anon-access policies
+- once paired, the display never signs in: it sends its device token in an `x-device-token` header with every data request, and `display_household_id()` in the database maps that to its household for the `display_*` access policies
+- the older open read/write policies for the display stay until every display runs v2.5.60 or later; then apply `supabase/pending/require_display_device_token.sql`
+- a display with a saved household but no device token shows the pairing screen
 - if the local storage key is missing, the display shows the pairing screen instead of the normal rotation UI
 
 This means the display is effectively a paired, read-only household client, not an authenticated admin surface.
@@ -106,7 +108,7 @@ In Settings → Display Setup, an admin can see whether a display is currently p
 - `fetchCalendarEventsViaProxy` (`js/shared.js`) treats that as "this display was unpaired," clears `homeboard_household_id` and `homeboard_device_token` from `localStorage`, and shows the pairing screen right there on the kiosk
 - entering a fresh pairing code reloads the page, so display state re-initializes cleanly instead of trying to patch a running session
 
-A display that never had a device token (paired before that feature shipped, and never re-paired since) never calls `google-calendar-events` at all, so it can't detect a revoke this way — see "Forcing a re-pair on a kiosk-locked tablet" below. Households on the legacy public-calendar-only path are unaffected either way.
+A display that never had a device token (paired before that feature shipped) shows the pairing screen as soon as it loads v2.5.60 or later.
 
 ### Forcing a re-pair on a kiosk-locked tablet
 
@@ -195,7 +197,7 @@ Settings are opened from the gear icon in the admin header, not a bottom-nav tab
   - Auth for admin login
   - Postgres tables for app data
   - Edge Functions for pairing-code generation/validation and display unpairing
-  - Storage for custom countdown photos
+  - Storage for custom countdown photos (`countdown-photos` bucket: public read by URL; signed-in users can only write to their own household's folder)
 - Netlify
 - Google Calendar API
 - Lucide icons
@@ -259,7 +261,7 @@ Core tables used by Homeboard:
 | `scorecard_sessions` | active and completed scorecard sessions |
 | `display_pairings` | temporary pairing codes for display setup (created and consumed only by edge functions; admins can read/delete their own household's) |
 | `pairing_attempts` | timestamps of failed pairing-code guesses, used to throttle brute force (service-role only, no personal data) |
-| `display_devices` | one row per paired wall display; stores only a hash of its device token, used to prove a display belongs to a household when reading a private Google Calendar. `revoked_at` marks it unpaired (see `manage-display-devices`) |
+| `display_devices` | one row per paired wall display; stores only a hash of its device token, used to prove a display belongs to a household when reading its data or private Google Calendar. `revoked_at` marks it unpaired (see `manage-display-devices`) |
 | `google_calendar_connections` | one row per household's connected Google account: account email, selected calendars, private-events display mode, connection status; the refresh token itself lives in Supabase Vault, referenced by id, never in this table |
 | `invite_codes` | self-serve household signup codes with active state and usage limits (no browser access; managed in the Supabase SQL editor, consumed by the signup Edge Function) |
 | `rsvps` | wedding RSVP data owned by the wedding site repo; homeboard may add its own additive bookkeeping columns that are nullable or have a default (`status`, `merged_into_party_id`, `excluded_from_auto_match`) but must never touch columns the wedding site writes (`name`, `attending`, `guest_count`); `status` values are `active`, `superseded` (merged into another party as a duplicate), and `dismissed` (soft-deleted from admin Needs Review) — all RSVP reads filter to `status = 'active'` |

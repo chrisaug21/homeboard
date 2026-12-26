@@ -8,6 +8,21 @@
     const isMarketingMode = !isAdminMode && !isDisplayMode;
     let sb = null;
 
+    // A display never signs in, so it proves which household it belongs to by
+    // sending its device token with every data request; the database checks it
+    // (display_household_id() in supabase/migrations). Only ever sent to our
+    // own data API. Read per request so it is right after a re-pair.
+    function displayDataFetch(input, init = {}) {
+      const token = getDisplayDeviceToken();
+      const url = typeof input === "string" ? input : (input?.url || String(input));
+      if (!token || !url.startsWith(`${SUPABASE_URL}/rest/v1/`)) {
+        return fetch(input, init);
+      }
+      const headers = new Headers(init.headers || {});
+      headers.set("x-device-token", token);
+      return fetch(input, { ...init, headers });
+    }
+
     function initSupabaseClient() {
       if (sb) {
         return sb;
@@ -23,7 +38,10 @@
             persistSession: isAdminMode,
             autoRefreshToken: isAdminMode,
             detectSessionInUrl: isAdminMode
-          }
+          },
+          global: isDisplayMode
+            ? { headers: { "x-client-info": `homeboard-display/${VERSION}` }, fetch: displayDataFetch }
+            : {}
         });
       } catch(e) {
         console.warn('Supabase unavailable, running with hardcoded data.', e);
@@ -36,7 +54,7 @@
       return sb || initSupabaseClient();
     }
 
-    const VERSION = "2.5.59";
+    const VERSION = "2.5.61";
     const rotationIntervalMs = 30000;
     const marketingApp = document.getElementById("marketing-app");
     const displayApp = document.getElementById("display-app");
@@ -84,9 +102,9 @@
       }
     }
 
-    // A paired display's only credential. Needed to read a household's
-    // private Google Calendar — a household id alone isn't proof of
-    // anything, since anyone holding the app's public key can read it.
+    // A paired display's only credential. Needed to read any of its
+    // household's data, including the private Google Calendar — a household
+    // id alone isn't proof of anything.
     function getDisplayDeviceToken() {
       try {
         return localStorage.getItem(HOMEBOARD_DEVICE_TOKEN_STORAGE_KEY) || "";
