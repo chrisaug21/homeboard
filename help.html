@@ -860,6 +860,16 @@
       });
       runSearch();
       openFromHash();
+
+      // Makes /help work offline for people who have never opened the app. The app
+      // registers its own versioned worker, so leave an existing one alone.
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.getRegistration()
+            .then((registration) => registration || navigator.serviceWorker.register("/sw.js"))
+            .catch(() => {});
+        });
+      }
     })();
   </script>
 </body>

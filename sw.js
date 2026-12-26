@@ -1,4 +1,4 @@
-const CACHE_NAME = "homeboard-v2.5.60";
+const CACHE_NAME = "homeboard-v2.5.61";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -118,7 +118,10 @@ self.addEventListener("fetch", (event) => {
             return networkResponse;
           })
           .catch(async () => {
-            const cachedResponse = await caches.match(event.request);
+            // Pages ask for versioned files (tokens.css?v=...) but the precached
+            // copies have no version, so fall back to matching the path alone.
+            const cachedResponse = await caches.match(event.request)
+              || await caches.match(event.request, { ignoreSearch: true });
             if (cachedResponse) {
               return cachedResponse;
             }
