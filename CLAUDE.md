@@ -32,7 +32,7 @@ netlify.toml        — build config, env var injection via sed
 ```
 
 ## Two Modes
-- **Display Mode** — landscape tablet, auto-rotates screens (per-screen timers), manual swipe. Mobile screens (≤ 768 px) are redirected to Admin mode automatically.
+- **Display Mode** — landscape tablet, auto-rotates screens (per-screen timers), manual swipe. Phones (shortest screen side under 500 px) are redirected to Admin mode automatically; tablets are not, even when held upright.
 - **Admin Mode** — portrait phone, at `/admin`
 - Admin Settings is opened from the gear icon in the admin header, not a bottom-nav tab.
 

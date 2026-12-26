@@ -155,7 +155,7 @@ export function buildHouseholdCreatedEmail(input: TemplateInput): BuiltEmail {
   const household = input.householdName;
   const steps: Step[] = [
     { title: "Add your people", body: "In Settings > Household, give each person a name and color so to-dos are easy to tell apart." },
-    { title: "Pair your wall display", body: "Open homeboard.chrisaug.com on your tablet and enter a pairing code from Settings > Display." },
+    { title: "Pair your wall display", body: "Open homeboard.chrisaug.com/display on your tablet and enter a pairing code from Settings > Display." },
     { title: "Connect your calendar", body: "Link Google Calendar in Settings > Integrations to see the week at a glance." },
   ];
 

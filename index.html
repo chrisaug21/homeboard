@@ -23,8 +23,10 @@
         : pathname === "/display"
           ? "display"
           : "marketing";
-      // Auto-redirect small screens only from the display route
-      if (mode === "display" && window.innerWidth <= 768) {
+      // Send phones from the display route to Admin. The shortest side of the
+      // screen tells a phone from a tablet whichever way it is held; window
+      // width would also catch tablets held upright.
+      if (mode === "display" && Math.min(window.screen.width, window.screen.height) < 500) {
         window.location.replace("/admin");
         return;
       }
