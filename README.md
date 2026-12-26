@@ -195,7 +195,7 @@ Settings are opened from the gear icon in the admin header, not a bottom-nav tab
   - Auth for admin login
   - Postgres tables for app data
   - Edge Functions for pairing-code generation/validation and display unpairing
-  - Storage for custom countdown photos
+  - Storage for custom countdown photos (`countdown-photos` bucket: public read by URL; signed-in users can only write to their own household's folder)
 - Netlify
 - Google Calendar API
 - Lucide icons
