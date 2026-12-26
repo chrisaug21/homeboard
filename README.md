@@ -147,7 +147,7 @@ Until both Vault secrets exist the trigger does nothing, and an email failure ne
 Settings → Household lists each person. Anyone without a login has an **Invite** button. It asks for their email, and the `invite-household-member` Edge Function creates their login (or reuses an existing one that isn't in a household yet) and links it to that person as an admin. The welcome email then carries a one-time link to `/join` (`join.html`), where they choose a password and land in Admin Mode. While they haven't chosen a password, the row shows **Invite sent** with a **Resend** button.
 
 Setup (one time, after the welcome-email setup above):
-1. Deploy `invite-household-member` and run the `20261206130000_household_member_invites` migration.
+1. Run the `20261206130000_household_member_invites` and `20261226190000_track_pending_invites` migrations, then deploy `invite-household-member` (in that order: the function writes `users.invite_pending`, which the second migration adds).
 2. Supabase → Authentication → URL Configuration: add `https://homeboard.chrisaug.com/join` (and `http://localhost:8888/join` for local dev) to **Redirect URLs**.
 3. Authentication → Sign In / Providers → Email → **Email OTP Expiration**: `14400` (4 hours). The same setting controls password-reset links, so it stays short. An expired invite is one tap to resend.
 
@@ -252,7 +252,7 @@ Core tables used by Homeboard:
 |---|---|
 | `households` | household-level settings such as assistant name, color scheme, Google Calendar ID, and `display_settings` (member data here is legacy fallback only) |
 | `household_members` | canonical list of household people, including `display_name`, `color`, and active status |
-| `users` | maps authenticated Supabase users to a household and role, and stores personal admin settings such as `display_name` and `preferences.admin_theme` |
+| `users` | maps authenticated Supabase users to a household and role, and stores personal admin settings such as `display_name` and `preferences.admin_theme`; `invite_pending` is true until an invited person chooses a password |
 | `todos` | household to-dos; never hard-deleted; assignees use the `assignee_member_ids` uuid array (multi-assignee); `assignee_member_id` / `assignee` are kept in sync with the first assignee and used as a legacy fallback |
 | `meal_plan` | weekly meal entries |
 | `meal_plan_notes` | one note per household per week |

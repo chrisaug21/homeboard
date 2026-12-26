@@ -121,6 +121,10 @@ async function handleInvite(
 
   let authUserId = typeof existingAuthId === "string" ? existingAuthId : "";
   let createdAuthUser = false;
+  // Whether they still need to choose a password. This can't be read from the
+  // stored password: Supabase Auth saves a random one for users created
+  // without one. The auth_users_clear_invite_pending trigger clears it.
+  let invitePending = true;
 
   if (authUserId) {
     const { data: existingUserRow } = await supabase
@@ -133,8 +137,16 @@ async function handleInvite(
       // invites to learn which emails belong to some household.
       return jsonResponse(409, { error: "email_unavailable" });
     }
+    // A login that has been used already has a password its owner knows.
+    const { data: existingAuth, error: existingAuthError } = await supabase.auth.admin
+      .getUserById(authUserId);
+    if (existingAuthError || !existingAuth?.user) {
+      console.error("invite-household-member: login lookup failed", { householdId, existingAuthError });
+      return jsonResponse(500, { error: "invite_failed" });
+    }
+    invitePending = !existingAuth.user.last_sign_in_at;
   } else {
-    // No password yet: the invitee sets one from the email's /join link.
+    // The invitee chooses a password from the email's /join link.
     const { data: created, error: createError } = await supabase.auth.admin.createUser({
       email,
       email_confirm: true,
@@ -158,6 +170,7 @@ async function handleInvite(
       display_name: member.display_name,
       role: "admin",
       member_id: memberId,
+      invite_pending: invitePending,
       preferences: { onboarding_complete: true },
     });
 

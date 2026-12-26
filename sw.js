@@ -1,4 +1,4 @@
-const CACHE_NAME = "homeboard-v2.5.61";
+const CACHE_NAME = "homeboard-v2.5.62";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
