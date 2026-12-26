@@ -119,6 +119,15 @@
       cursor: pointer;
     }
 
+    .admin-login-help {
+      justify-self: center;
+      align-self: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
     .admin-login-forgot:hover,
     .admin-login-forgot:focus-visible {
       text-decoration: underline;
@@ -436,6 +445,11 @@
       font-weight: 800;
       cursor: pointer;
       transition: transform 140ms ease, opacity 140ms ease, background-color 140ms ease;
+    }
+
+    a.admin-button {
+      text-align: center;
+      text-decoration: none;
     }
 
     .admin-button:hover,

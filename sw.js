@@ -5,6 +5,7 @@ const ASSETS_TO_CACHE = [
   "/display",
   "./signup.html",
   "./join.html",
+  "./help.html",
   "./manifest.json",
   "./manifest-admin.json",
   "./brand/logo.svg",
@@ -84,6 +85,10 @@ self.addEventListener("fetch", (event) => {
       return caches.match("./join.html");
     }
 
+    if (requestUrl.pathname === "/help") {
+      return caches.match("./help.html");
+    }
+
     if (requestUrl.pathname === "/display") {
       return caches.match("/display").then((response) => response || caches.match("./index.html"));
     }
@@ -113,7 +118,10 @@ self.addEventListener("fetch", (event) => {
             return networkResponse;
           })
           .catch(async () => {
-            const cachedResponse = await caches.match(event.request);
+            // Pages ask for versioned files (tokens.css?v=...) but the precached
+            // copies have no version, so fall back to matching the path alone.
+            const cachedResponse = await caches.match(event.request)
+              || await caches.match(event.request, { ignoreSearch: true });
             if (cachedResponse) {
               return cachedResponse;
             }

@@ -15,6 +15,7 @@ index.html          — single HTML file, both display + admin shells
 signup.html         — invite-code household signup at /signup
 join.html           — sets a password: invited members at /join (welcome email link) and "Forgot password?" resets at /reset (Netlify rewrite to join.html; `IS_RESET` swaps the wording)
 privacy.html        — standalone public privacy policy at /privacy (linked from the marketing footer; update it if data handling changes)
+help.html           — public help center at /help: searchable how-to articles (update it whenever a user-facing feature changes)
 css/
   display.css       — display mode styles only
   admin.css         — admin mode styles only
@@ -222,6 +223,7 @@ Standing commitments the code must keep (each one is stated in the policy):
 When in doubt whether something needs a policy update, assume it does and ask the user. Also keep the "Third parties" list in `privacy.html` and the list above in sync.
 
 ## Homeboard-Specific Rules
+- **Keep the help center accurate.** `help.html` (served at `/help`) documents every user-facing feature except Wedding RSVP, using exact button and section names. Any PR that adds, removes, renames or changes a user-facing feature must update its article in the same PR. Each article is one `<details>` whose `id` is its public link (`/help#pair-display`), so never rename an existing id; put extra search words in `data-keywords`. The page loads no third-party scripts and no analytics; search runs in the browser and is never sent anywhere.
 - The `rsvps` table is owned by the wedding site, which only writes `name`, `attending`, `guest_count`. Homeboard may add its own additive, nullable-or-defaulted columns for its own bookkeeping, but must never rename, drop, or add a non-defaulted NOT NULL constraint to a column the wedding site depends on
 - Never hard-delete todos — always set `archived_at`
 - `meal_plan` rows with `user_id = null` are shared/household; never show personal rows (`user_id` set) on the display

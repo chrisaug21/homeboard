@@ -638,7 +638,7 @@
 
   </style>
   <link rel="stylesheet" href="css/display.css?v=2.5.33">
-  <link rel="stylesheet" href="css/admin.css?v=2.5.33">
+  <link rel="stylesheet" href="css/admin.css?v=2.5.59">
   <link rel="stylesheet" href="js/vendor/cropper.min.css">
 </head>
 <body>
@@ -789,7 +789,7 @@
 
       <footer class="marketing-footer">
         Already set up? Go to <a href="/display">/display</a> on your tablet.
-        <span class="marketing-built-by">Built by <a href="https://chrisaug.com" target="_blank" rel="noopener">Chris Augustine</a> | <a href="/privacy">Privacy Policy</a></span>
+        <span class="marketing-built-by">Built by <a href="https://chrisaug.com" target="_blank" rel="noopener">Chris Augustine</a> | <a href="/help">Help</a> | <a href="/privacy">Privacy Policy</a></span>
       </footer>
     </div>
   </main>
@@ -798,7 +798,7 @@
     <section class="display-pairing" id="display-pairing-screen" hidden aria-labelledby="display-pairing-title">
       <div class="display-pairing-card">
         <img class="brand-logo brand-logo--light display-pairing-logo" src="brand/logo-stacked.svg" alt="Homeboard" width="160" decoding="async"><img class="brand-logo brand-logo--dark display-pairing-logo" src="brand/logo-stacked-on-dark.svg" alt="" width="160" decoding="async">
-        <p class="display-pairing-copy" id="display-pairing-title">Enter the 4-character code from Settings → Display Setup on your phone.</p>
+        <p class="display-pairing-copy" id="display-pairing-title">Enter the 4-character code from Settings → Display → Display pairing on your phone.</p>
         <form class="display-pairing-form" id="display-pairing-form" novalidate>
           <input
             id="display-pairing-code"
@@ -1065,6 +1065,7 @@
           <div class="admin-login-notice" id="admin-login-notice" hidden role="status"></div>
           <button type="submit" class="admin-button admin-button--primary admin-login-submit">Sign in</button>
           <button type="button" class="admin-login-forgot" id="admin-login-forgot">Forgot password?</button>
+          <a class="admin-login-help" href="/help?from=admin">Need help?</a>
           <div class="admin-auth-version" id="admin-login-version" aria-hidden="true"></div>
         </form>
       </div>
@@ -1224,15 +1225,6 @@
               <div class="admin-actions admin-actions--end">
                 <button type="button" id="settings-meal-library-btn"
                   class="admin-button admin-button--secondary">Manage meal library</button>
-              </div>
-            </div>
-
-            <div class="admin-settings-subsection">
-              <div class="admin-settings-subsection-label">Help</div>
-              <p class="admin-field-hint">Walk through the setup steps again anytime.</p>
-              <div class="admin-actions admin-actions--end">
-                <button type="button" id="settings-onboarding-tour-btn"
-                  class="admin-button admin-button--secondary">Relaunch intro tour</button>
               </div>
             </div>
           </div>
@@ -1478,6 +1470,18 @@
           <div class="admin-actions admin-actions--end admin-settings-account-actions">
             <button type="button" id="settings-logout-btn"
               class="admin-button admin-button--secondary">Sign out</button>
+          </div>
+        </section>
+
+        <!-- Help -->
+        <section class="admin-panel" aria-labelledby="settings-help-title">
+          <h2 class="admin-panel-title" id="settings-help-title">Help</h2>
+          <p class="admin-field-hint">Find how-tos for every feature, or walk through the setup steps again.</p>
+          <div class="admin-actions admin-actions--end">
+            <button type="button" id="settings-onboarding-tour-btn"
+              class="admin-button admin-button--secondary">Relaunch intro tour</button>
+            <a href="/help?from=admin" target="_blank" rel="noopener" id="settings-help-link"
+              class="admin-button admin-button--primary">Open help center</a>
           </div>
         </section>
 

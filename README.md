@@ -32,8 +32,9 @@ Both modes are served from a single `index.html`.
 | Display | `/display` | wall tablet | landscape |
 | Admin | `/admin` | phone | portrait |
 | Signup | `/signup` | phone | portrait |
+| Help | `/help` | any | responsive |
 
-Netlify rewrites `/display` and `/admin` to `index.html`, `/signup` to `signup.html`, and `/privacy` to `privacy.html` (the public privacy policy, linked from the marketing footer and required for Google OAuth consent-screen publishing). The main app decides which mode to boot from `window.location.pathname` before the main scripts run.
+Netlify rewrites `/display` and `/admin` to `index.html`, `/signup` to `signup.html`, `/help` to `help.html` (the public, searchable help center; update its articles whenever a user-facing feature changes), and `/privacy` to `privacy.html` (the public privacy policy, linked from the marketing footer and required for Google OAuth consent-screen publishing). The main app decides which mode to boot from `window.location.pathname` before the main scripts run.
 
 ## Auth And Access
 
